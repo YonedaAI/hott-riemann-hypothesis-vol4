@@ -21,7 +21,7 @@ We also prove the FORWARD direction of the lax-pullback reduction (DU-Seg implie
 ---
 
 rzk formalisation + Lean 4 shadow + Haskell no-go witness (finite cardinalities up to 4):
-https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/oq3-directed-univalence
+https://hott-riemann-hypothesis-vol4.vercel.app/papers/oq3-directed-univalence
 
 No-go is also a contribution. 4/4
 

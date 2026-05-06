@@ -8,6 +8,6 @@ created: 2026-05-05
 
 The GWB directed univalence argument cannot extend to Segal types — proved structurally, not just by counterexample. Any GWB-pattern proof forces the fibre to be discrete. No-go theorem + first half of lax-pullback reduction proven.
 
-https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/oq3-directed-univalence
+https://hott-riemann-hypothesis-vol4.vercel.app/papers/oq3-directed-univalence
 
 #HoTT #TypeTheory #CategoryTheory

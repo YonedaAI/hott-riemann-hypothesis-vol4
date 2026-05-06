@@ -21,7 +21,7 @@ Meanwhile: HoTT-internal definition of GL(n,A_Q)-automorphic representations giv
 ---
 
 Lean 4 + Haskell artefacts (GL₂ Hecke commutativity, cohesive sheaf check, light-profinite tower):
-https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/oq5-langlands-topos
+https://hott-riemann-hypothesis-vol4.vercel.app/papers/oq5-langlands-topos
 
 Partial result + clear path to Volume V. 4/4
 

@@ -14,7 +14,7 @@ The current paper delivers: a Cubical Agda implementation with explicit boundary
 
 This work is part of Volume IV of the HoTT-Riemann Hypothesis programme, which delivered 62 valid / 0 invalid / 29 incomplete machine-checked theorems across Lean 4 and Mathlib, independently verified by Codex gpt-5.5 at maximum reasoning effort. OQ1 represents the first of the three primary research targets to admit a fully-checked solution within current Cubical Agda infrastructure.
 
-Paper: https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/oq1-cubical-zeta
+Paper: https://hott-riemann-hypothesis-vol4.vercel.app/papers/oq1-cubical-zeta
 GitHub: https://github.com/YonedaAI/hott-riemann-hypothesis-vol4
 
 #HomotopyTypeTheory #FormalMathematics #CubicalAgda #LeanProver #TheoremProving #ConstructiveMathematics #RiemannHypothesis #TypeTheory

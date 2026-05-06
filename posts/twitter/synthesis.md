@@ -28,7 +28,7 @@ What Volume IV does NOT do: prove RH, close analytic Langlands, answer UCQ. It c
 ---
 
 Full synthesis:
-https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/synthesis
+https://hott-riemann-hypothesis-vol4.vercel.app/papers/synthesis
 
 GitHub: https://github.com/YonedaAI/hott-riemann-hypothesis-vol4
 

@@ -17,7 +17,7 @@ InfraComparisonLemmas.lean: 9 sorry-free named theorems behind a stable type-cla
 ---
 
 When "by Theorem A" needs to mean something checkable:
-https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/infra-comparison-lemmas
+https://hott-riemann-hypothesis-vol4.vercel.app/papers/infra-comparison-lemmas
 
 Reverse direction (Conjecture C) is the Vol. V target — full infrastructure gap documented. 3/3
 

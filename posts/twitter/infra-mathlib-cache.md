@@ -17,7 +17,7 @@ The fix: inherit Volume III's Mathlib source tree, re-pin toolchain (v4.13.0 →
 ---
 
 Paper + CI workflow spec:
-https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/infra-mathlib-cache
+https://hott-riemann-hypothesis-vol4.vercel.app/papers/infra-mathlib-cache
 
 Infrastructure isn't glamorous — until a 25% false-incomplete rate in your theorem-proving pipeline traces back to a missing cache key. 3/3
 

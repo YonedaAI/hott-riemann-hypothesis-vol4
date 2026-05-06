@@ -14,7 +14,7 @@ The reverse direction (Volume III's Conjecture C) is explicitly out of scope. Pr
 
 The interface contract is documented explicitly: what "by Theorem A" means for a downstream citation, what an external caller commits to when instantiating the interpretation functor, and what is and is not proved. This kind of documented API surface is what makes a multi-volume formal mathematics programme maintainable over time.
 
-Paper: https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/infra-comparison-lemmas
+Paper: https://hott-riemann-hypothesis-vol4.vercel.app/papers/infra-comparison-lemmas
 GitHub: https://github.com/YonedaAI/hott-riemann-hypothesis-vol4
 
 #LeanProver #FormalMathematics #HomotopyTypeTheory #TypeTheory #Mathlib #ZFCvsHoTT #TheoremProving #ResearchSoftware

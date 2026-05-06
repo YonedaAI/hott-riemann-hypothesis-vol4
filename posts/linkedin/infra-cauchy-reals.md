@@ -14,7 +14,7 @@ The paper provides a runnable Cubical Agda skeleton type-checking under --safe -
 
 This is engineering, not research — and we are explicit about that distinction. The mathematical content of every lemma here was either proved by Booij, sketched in the HoTT Book, or stated in Volume II. The contribution is the packaging: a type-checking module, a clean PR pathway, and a precise audit of what was unfinished. By removing this infrastructure blocker, the paper enables OQ1 and OQ2 to move from "incomplete" to "valid" in the programme's verdict matrix.
 
-Paper: https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/infra-cauchy-reals
+Paper: https://hott-riemann-hypothesis-vol4.vercel.app/papers/infra-cauchy-reals
 GitHub: https://github.com/YonedaAI/hott-riemann-hypothesis-vol4
 
 #CubicalAgda #ConstructiveMathematics #HomotopyTypeTheory #FormalMathematics #HomotopyTypeTheory #TheoremProving #ResearchSoftware #OpenSourceMath

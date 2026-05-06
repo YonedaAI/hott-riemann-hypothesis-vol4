@@ -23,6 +23,6 @@ We created InfraComparisonLemmas.lean — a proper Lean 4 library that exposes n
 We also document exactly what would be needed to prove the REVERSE direction of Theorem A — which is harder and left for Volume V, but is now precisely specified so future work can pick it up.
 
 📎 Read the full paper:
-https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/infra-comparison-lemmas
+https://hott-riemann-hypothesis-vol4.vercel.app/papers/infra-comparison-lemmas
 
 #LeanProver #FormalMathematics #HomotopyTypeTheory #ZFC #TheoremProving #MathematicsResearch #LogicInCS

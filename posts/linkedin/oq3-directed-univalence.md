@@ -14,7 +14,7 @@ We also prove the forward direction of the lax-pullback reduction conjecture —
 
 The paper includes an rzk formalisation of the finite-Segal partial result and the no-go statement, a Lean 4 shadow with the half-reduction theorem, and a Haskell simulator mechanising the no-go witness for finite cardinalities. The broader lesson for the HoTT-Riemann programme: a precise structural impossibility result is a positive contribution. It tells us exactly what stronger axiom is needed — and therefore what Volume V must build.
 
-Paper: https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/oq3-directed-univalence
+Paper: https://hott-riemann-hypothesis-vol4.vercel.app/papers/oq3-directed-univalence
 GitHub: https://github.com/YonedaAI/hott-riemann-hypothesis-vol4
 
 #HomotopyTypeTheory #CategoryTheory #TypeTheory #FormalMathematics #DirectedUnivalence #InfinityCategories #LeanProver #MathematicsResearch

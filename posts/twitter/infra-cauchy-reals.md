@@ -17,7 +17,7 @@ Gap inventory: 9 total. 7 admit purely constructive proofs (no LEM, no choice, n
 ---
 
 Full gap catalogue + Cubical Agda skeleton + Lean 4 shadow + PR pathway to agda/cubical:
-https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/infra-cauchy-reals
+https://hott-riemann-hypothesis-vol4.vercel.app/papers/infra-cauchy-reals
 
 Unblocks OQ1's contractibility proof and OQ2's analytic continuation in Cubical Agda. 3/3
 

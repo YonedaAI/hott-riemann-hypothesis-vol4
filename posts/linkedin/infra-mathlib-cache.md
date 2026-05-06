@@ -14,7 +14,7 @@ The empirical result: after running `lake update` and `lake exe cache get` on th
 
 The broader lesson for research software engineering in formal mathematics: build reproducibility is a prerequisite for verdict reliability. A theorem marked "incomplete" because the build timed out is not the same as a theorem marked "incomplete" because the proof strategy is unknown. Distinguishing these requires documented, reproducible build infrastructure — and this paper provides exactly that.
 
-Paper: https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/infra-mathlib-cache
+Paper: https://hott-riemann-hypothesis-vol4.vercel.app/papers/infra-mathlib-cache
 GitHub: https://github.com/YonedaAI/hott-riemann-hypothesis-vol4
 
 #LeanProver #FormalMathematics #ResearchSoftware #ContinuousIntegration #Mathlib #TheoremProving #SoftwareEngineering #ReproducibleResearch

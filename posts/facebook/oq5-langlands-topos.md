@@ -25,6 +25,6 @@ BUT there is an open question that Volume III did not address: can a SINGLE fixe
 We also give the first HoTT-internal definition of automorphic representations directly in this universe, and prove that a structural obstruction from Volume III generalises in an important way.
 
 Full paper:
-https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/oq5-langlands-topos
+https://hott-riemann-hypothesis-vol4.vercel.app/papers/oq5-langlands-topos
 
 #LanglandsProgramme #HomotopyTypeTheory #ToposTheory #RiemannHypothesis #MathematicsResearch #FormalMathematics

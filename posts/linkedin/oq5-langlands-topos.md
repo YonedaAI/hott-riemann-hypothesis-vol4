@@ -14,7 +14,7 @@ The genuine open question is different: the Universe-Coherence Question (UCQ) as
 
 The honest Volume IV verdict on OQ5 is a partial result with a clear path forward: stratified elementarity is established; the universe-coherence question is precisely formulated for the first time; and the HoTT-internal automorphic-representation definition is given. The programme has not proved the Riemann Hypothesis or the Langlands correspondence, but it has identified the exact question that stands between the current state and a single-universe internalisation of analytic Langlands.
 
-Paper: https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/oq5-langlands-topos
+Paper: https://hott-riemann-hypothesis-vol4.vercel.app/papers/oq5-langlands-topos
 GitHub: https://github.com/YonedaAI/hott-riemann-hypothesis-vol4
 
 #AnalyticLanglands #ToposTheory #HomotopyTypeTheory #FormalMathematics #InfinityTopos #CondensedMathematics #LeanProver #MathematicsResearch

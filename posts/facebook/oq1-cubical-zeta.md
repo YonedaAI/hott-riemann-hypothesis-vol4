@@ -27,6 +27,6 @@ The core result is formally checked in Cubical Agda. A companion proof in Lean 4
 The only parts not yet fully machine-checked depend on an upstream module (Cubical.HITs.CauchyReals) that is almost ready for merging — addressed in a companion paper.
 
 Read the full paper here:
-https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/oq1-cubical-zeta
+https://hott-riemann-hypothesis-vol4.vercel.app/papers/oq1-cubical-zeta
 
 #HomotopyTypeTheory #FormalMathematics #CubicalAgda #RiemannHypothesis #TheoremProving #Math

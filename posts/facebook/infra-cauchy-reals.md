@@ -27,6 +27,6 @@ Two are genuinely harder. One requires either an additional logical principle (M
 With these gaps closed, the main result of our OQ1 paper (the coinductive Euler identity contractibility proof) can move from "incomplete pending upstream merge" to fully verified. We also document the pull request strategy for merging the completed module into the official Cubical Agda library.
 
 Full paper:
-https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/infra-cauchy-reals
+https://hott-riemann-hypothesis-vol4.vercel.app/papers/infra-cauchy-reals
 
 #CubicalAgda #ConstructiveMathematics #HomotopyTypeTheory #FormalMathematics #OpenSourceMath #TheoremProving

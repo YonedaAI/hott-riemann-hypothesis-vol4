@@ -25,6 +25,6 @@ After these fixes: the compilation that used to fail now completes in about five
 In formal mathematics, reproducibility is everything. A theorem marked "incomplete" because of a build timeout is fundamentally different from one marked "incomplete" because the proof strategy is unknown. This paper documents the diagnosis, the fix, and the verification — so future work in this programme never has to solve this problem again.
 
 Full paper:
-https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/infra-mathlib-cache
+https://hott-riemann-hypothesis-vol4.vercel.app/papers/infra-mathlib-cache
 
 #LeanProver #FormalMathematics #SoftwareEngineering #ReproducibleResearch #TheoremProving #Mathlib

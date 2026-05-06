@@ -21,7 +21,7 @@ A Lean 4 / Mathlib shadow verifies the k=1 case sorry-free. A Haskell prototype 
 ---
 
 Full paper + Cubical Agda source:
-https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/oq1-cubical-zeta
+https://hott-riemann-hypothesis-vol4.vercel.app/papers/oq1-cubical-zeta
 
 Part of the HoTT-Riemann Hypothesis Vol. IV — 62 machine-checked theorems (Lean 4 + Mathlib). 4/4
 

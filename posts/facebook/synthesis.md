@@ -29,7 +29,7 @@ Volume IV is honest about what it does not do. It does not prove the Riemann Hyp
 The path to Volume V is clear.
 
 Full synthesis paper and all six Volume IV papers:
-https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/synthesis
+https://hott-riemann-hypothesis-vol4.vercel.app/papers/synthesis
 
 GitHub repository: https://github.com/YonedaAI/hott-riemann-hypothesis-vol4
 

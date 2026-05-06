@@ -25,6 +25,6 @@ This kind of precise structural impossibility result is valuable because it tell
 We also prove one direction of a related conjecture: if a certain general principle holds (called DU-Seg), then a specific mathematical universe closes under a particular construction. This "half-reduction" is proven for the first time using a 2025 result that was not available to the previous paper. The other direction remains open and is precisely described as the next target.
 
 Read the full paper:
-https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/oq3-directed-univalence
+https://hott-riemann-hypothesis-vol4.vercel.app/papers/oq3-directed-univalence
 
 #HomotopyTypeTheory #TypeTheory #MathematicsResearch #CategoryTheory #FormalProof #Logic

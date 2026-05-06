@@ -14,7 +14,7 @@ Five cross-cutting themes emerge across the six papers. The toolchain-pinning le
 
 Volume IV is honestly framed as a half-step toward the Riemann Hypothesis. It does not prove RH, close the analytic Langlands gap, or answer the Universe-Coherence Question. What it does is convert Volume III's collection of formulated open questions into a smaller set of tractable questions, each gated on a specific and precisely described Volume V deliverable. All results are independently verified by Codex gpt-5.5 at maximum reasoning effort per theorem.
 
-Paper: https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app/papers/synthesis
+Paper: https://hott-riemann-hypothesis-vol4.vercel.app/papers/synthesis
 GitHub: https://github.com/YonedaAI/hott-riemann-hypothesis-vol4
 
 #HomotopyTypeTheory #FormalMathematics #LeanProver #CubicalAgda #RiemannHypothesis #TheoremProving #MathematicsResearch #OpenSourceMath

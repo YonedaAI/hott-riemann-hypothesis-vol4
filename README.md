@@ -87,7 +87,7 @@ The YonedaAI Collaboration · YonedaAI Research Collective · Chicago, IL
 
 ## Links
 
-- Live website: [https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app](https://hott-riemann-hypothesis-vol4-cr2df1o9d-magnetonio-s-team.vercel.app) (Vercel team auth required until Deployment Protection is disabled)
+- Live website: [https://hott-riemann-hypothesis-vol4.vercel.app](https://hott-riemann-hypothesis-vol4.vercel.app)
 - GitHub: https://github.com/YonedaAI/hott-riemann-hypothesis-vol4
 - Volume III predecessor: [hott-riemann-hypothesis](https://github.com/YonedaAI/hott-riemann-hypothesis)
 
