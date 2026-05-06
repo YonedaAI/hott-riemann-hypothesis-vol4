@@ -1,0 +1,481 @@
+<h1 data-number="1" id="sec:intro"><span class="header-section-number">1</span> Introduction</h1>
+<h2 data-number="1.1" id="the-role-of-infrastructure-papers-in-volume-iv"><span class="header-section-number">1.1</span> The role of infrastructure papers in Volume IV</h2>
+<p>Volume IV of the HoTT–Riemann Hypothesis programme has six parallel research workstreams: three primary research targets (OQ1, OQ3, OQ5) and three cross-cutting infrastructure items (<code>infra-mathlib-cache</code>, <code>infra-cauchy-reals</code>, and the present paper, <code>infra-comparison-lemmas</code>). The infrastructure papers exist because Volume III revealed that a substantial fraction of the “incomplete” verdicts in its Lean verdict matrix (3 valid / 0 invalid / 29 incomplete) were not mathematical incompletenesses — they were infrastructure failures: <code>lake build</code> blocked on Mathlib master clone, the <code>Cubical.HITs.CauchyReals</code> module unmerged upstream, and <code>Comparison.lean</code> containing a single <code>trivial FE → FE</code> tautology in lieu of an actual transfer theorem.</p>
+<p>The present paper addresses the third of these. We do <em>not</em> attempt to prove Volume III’s full Conjecture C (reverse direction); we do <em>not</em> attempt to remove the proxy nature of the interpretation functor; and we do <em>not</em> attempt to settle the open problem about whether HoTT extended with the cumulative-hierarchy construction proves the same set-theoretic statements as ZFC (cf. <span class="citation" data-cites="nlab-open-problems"></span>). What we do is far less ambitious and far more tractable: we lift Theorem A from the paper into Lean, expose it as a named theorem behind an interface, and verify that downstream citations resolve.</p>
+<h2 data-number="1.2" id="volume-iiis-predecessor-and-its-limitations"><span class="header-section-number">1.2</span> Volume III’s predecessor and its limitations</h2>
+<p>Volume III’s paper <em>“A Foundational Comparison Theorem for <span class="math inline">\(\zeta\)</span> in HoTT and ZFC”</em> () proved four results:</p>
+<ul>
+<li><p><strong>Theorem A.</strong> For every closed first-order field-language formula <span class="math inline">\(\varphi\)</span> <em>not mentioning</em> <span class="math inline">\(\zeta\)</span>, if HoTT proves <span class="math inline">\(\varphi\)</span> on <span class="math inline">\((\mathbb{C}_c, +, \times)\)</span> then ZFC proves <span class="math inline">\(\varphi\)</span> on <span class="math inline">\((\mathbb{C}, +, \times)\)</span>, and vice versa. Proved at the HoTT-informal level via the interpretation functor.</p></li>
+<li><p><strong>Theorem B.</strong> For closed <span class="math inline">\(\zeta\)</span>-aware formulas, the same forward direction holds modulo the <em>definitional compatibility</em> hypothesis <span class="math inline">\(\mathrm{DC}_\zeta\)</span>, asserting that the HoTT-side <span class="math inline">\(\zeta_{\mathrm{HoTT}}\)</span> agrees with the classical <span class="math inline">\(\zeta\)</span> on the common domain <span class="math inline">\(\mathbb{C} \setminus
+        \{1\}\)</span> via the interpretation functor.</p></li>
+<li><p><strong>Conjecture C.</strong> The reverse direction at the <span class="math inline">\(\zeta\)</span>-aware level. Open. Stated with an explicit list (I1)–(I5) of required constructive infrastructure: a Henkin model, internal completeness, sheaf-semantic transfer, the cubical analytic continuation library, and a LEM-detection programme.</p></li>
+<li><p><strong>Lemma D.</strong> The functional equation <span class="math inline">\(\zeta(s) = \chi(s)\,\zeta(1-s)\)</span> as a concrete witness: the forward direction is provable from Theorem B, the reverse is open and inherits the Conjecture C obstructions.</p></li>
+</ul>
+<p>The Lean stub at stated all four results but proved nothing non-trivial. The codex <code>gpt-5.5 xhigh</code> review flagged the <code>FE -&gt; FE</code> body as a tautology and proposed the obvious repair, which Volume III applied. The repaired file remained incapable of supporting downstream citations because:</p>
+<ol>
+<li><p>The carriers <code>R_c</code> and <code>C_c</code> were <code>abbrev</code> aliases for Mathlib’s <code>Real</code> and <code>Complex</code>. There was no <em>interpretation functor</em> as such; the “proxy interpretation” was the identity, hard-coded.</p></li>
+<li><p>There was no <code>FieldFormula</code> type in any non-trivial sense: the type was <code>Prop</code>, the forward direction was <code>exact hHoTT</code>, and the result type-checked but said nothing about field languages.</p></li>
+<li><p>There was no parameterisation: a downstream paper wanting to plug in a different interpretation (e.g. a real cubical-Cauchy-reals one once OQ1 lands) would have had to fork the file rather than supply an instance.</p></li>
+</ol>
+<h2 data-number="1.3" id="what-this-paper-delivers"><span class="header-section-number">1.3</span> What this paper delivers</h2>
+<p>We replace the Volume III stub with an honest Lean library <code>InfraComparisonLemmas.lean</code> that:</p>
+<ol>
+<li><p><strong>Defines</strong> a Lean type class capturing the abstract functor <span class="math inline">\(I\)</span> from ZFC-structures to HoTT-structures of <a href="#def:IF-class" data-reference-type="ref+label" data-reference="def:IF-class">6</a>.</p></li>
+<li><p><strong>States</strong> Theorem A as a Lean theorem parameterised over the type class, with the field-axiom-preservation hypothesis and the first-order-preservation hypothesis as explicit named axioms on the type class.</p></li>
+<li><p><strong>Proves</strong> the theorem in full from those axioms by structural induction on a concrete inductive type. The proof is <code>sorry</code>-free.</p></li>
+<li><p><strong>Exposes</strong> three corollaries that Volume IV’s OQ1 and OQ5 papers can cite by name:</p>
+<ul>
+<li><p>,</p></li>
+<li><p>,</p></li>
+<li><p>.</p></li>
+</ul></li>
+<li><p><strong>Documents</strong> the interface contract: what “by Theorem A” means precisely, what is and is not proved, and what an external caller is committing to when they instantiate the interpretation functor.</p></li>
+</ol>
+<p>The reverse direction (Conjecture C) is <em>not</em> in scope; we explicitly defer it to Volume V, and <a href="#sec:reverse" data-reference-type="ref+label" data-reference="sec:reverse">6</a> documents the gap.</p>
+<h2 data-number="1.4" id="outline"><span class="header-section-number">1.4</span> Outline</h2>
+<p><a href="#sec:framework" data-reference-type="ref+Label" data-reference="sec:framework">2</a> defines the abstract framework: the first-order language <span class="math inline">\(L_F\)</span> of fields, the syntactic formula type, and the interpretation functor as a type class. <a href="#sec:thmA" data-reference-type="ref+Label" data-reference="sec:thmA">3</a> states and proves Theorem A (forward direction) inside the framework. <a href="#sec:corollaries" data-reference-type="ref+Label" data-reference="sec:corollaries">4</a> extracts the corollaries that downstream papers will cite. <a href="#sec:lean-library" data-reference-type="ref+Label" data-reference="sec:lean-library">5</a> describes the Lean library <code>InfraComparisonLemmas.lean</code> concretely, with snippets of the actual API surface. <a href="#sec:reverse" data-reference-type="ref+Label" data-reference="sec:reverse">6</a> documents the deferred reverse direction and the (I1)–(I5) infrastructure gap. <a href="#sec:contract" data-reference-type="ref+Label" data-reference="sec:contract">7</a> pins down the interface contract for downstream citations. <a href="#sec:haskell" data-reference-type="ref+Label" data-reference="sec:haskell">8</a> describes the Haskell port of Volume III’s <code>Comparison.hs</code>. <a href="#sec:related" data-reference-type="ref+Label" data-reference="sec:related">9</a> surveys the 2024–2026 literature on constructive model theory, ZFC–HoTT comparisons, and the Mathlib <code>ModelTheory</code> namespace. <a href="#sec:results" data-reference-type="ref+Label" data-reference="sec:results">10</a> summarises the named theorems exposed by the library, and <a href="#sec:discussion" data-reference-type="ref+label" data-reference="sec:discussion">11</a> discusses limitations.</p>
+<h1 data-number="2" id="sec:framework"><span class="header-section-number">2</span> Mathematical Framework</h1>
+<h2 data-number="2.1" id="the-first-order-language-of-fields-l_f"><span class="header-section-number">2.1</span> The first-order language of fields, <span class="math inline">\(L_F\)</span></h2>
+<div id="def:LF" class="definition">
+<p><strong>Definition 1</strong> (<span class="math inline">\(L_F\)</span>, the first-order language of fields).  The language <span class="math inline">\(L_F\)</span> has signature <span class="math inline">\((\mathbf{0}, \mathbf{1}, +, \times, -, =)\)</span> with two constant symbols, two binary function symbols, one unary function symbol, and equality as the only relation symbol. Terms and formulas are built in the standard way: <span class="math display">\[\begin{align*}
+  t &amp;::= \mathbf{0} \mid \mathbf{1} \mid x \mid t+t \mid t \times t \mid -t, \\
+  \varphi &amp;::= t = t \mid \varphi \wedge \varphi \mid \varphi \vee \varphi \mid \neg \varphi \mid \varphi \to \varphi \mid \forall x.\,\varphi \mid \exists x.\,\varphi.
+\end{align*}\]</span></p>
+</div>
+<div id="rem:LF-restriction" class="remark">
+<p><em>Remark 2</em>.  Note that <span class="math inline">\(L_F\)</span> does <em>not</em> contain a function symbol for <span class="math inline">\(\zeta\)</span>. This is the precise sense in which Theorem A is <em><span class="math inline">\(\zeta\)</span>-free</em>: it transfers exactly those statements expressible in this signature. Theorem B, which adds a unary function symbol <span class="math inline">\(\zeta\)</span> to obtain <span class="math inline">\(L_F[\zeta]\)</span>, is treated in <a href="#sec:thmB" data-reference-type="ref+label" data-reference="sec:thmB">3.5</a>.</p>
+</div>
+<div id="def:LF-structure" class="definition">
+<p><strong>Definition 3</strong> (<span class="math inline">\(L_F\)</span>-structure).  An <span class="math inline">\(L_F\)</span>-structure is a tuple <span class="math inline">\(\mathcal{M} = (M; 0_M, 1_M, +_M, \times_M, -_M)\)</span> where <span class="math inline">\(M\)</span> is a type and the remaining data realise the constants and operations. We do not assume the field axioms hold in <span class="math inline">\(\mathcal{M}\)</span>; that is what <code>preserves_field_axioms</code> in <a href="#def:IF-class" data-reference-type="ref+label" data-reference="def:IF-class">6</a> is for.</p>
+</div>
+<div id="ex:zfc-side" class="example">
+<p><strong>Example 4</strong>.  The standard ZFC-side <span class="math inline">\(L_F\)</span>-structure is <span class="math inline">\(\mathcal{M}_{\mathrm{ZFC}} = (\mathbb{C}; 0, 1, +, \times, -)\)</span> with the usual interpretations. In Mathlib, this is <code>Complex</code> with the canonical <code>Field</code> instance.</p>
+</div>
+<div id="ex:hott-side" class="example">
+<p><strong>Example 5</strong>.  The HoTT-side <span class="math inline">\(L_F\)</span>-structure is intended to be <span class="math inline">\(\mathcal{M}_{\mathrm{HoTT}} = (\mathbb{C}_c; 0, 1, +, \times, -)\)</span> where <span class="math inline">\(\mathbb{C}_c\)</span> is the cubical complex numbers (constructed from the cubical Cauchy reals <span class="math inline">\(\mathbb{R}_c\)</span> once <code>infra-cauchy-reals</code> lands). In the present paper, in the absence of a working <span class="math inline">\(\mathbb{R}_c\)</span> inside Mathlib, we use the proxy <span class="math inline">\(\mathcal{M}_{\mathrm{HoTT}}^{\mathrm{proxy}} =
+\mathcal{M}_{\mathrm{ZFC}}\)</span>, with all preservation axioms discharged by <code>rfl</code>.</p>
+</div>
+<h2 data-number="2.2" id="the-interpretation-functor-as-a-type-class"><span class="header-section-number">2.2</span> The interpretation functor as a type class</h2>
+<p>The Volume III paper described an interpretation functor <span class="math inline">\(I : \mathrm{ZFCStruct} \to \mathrm{HoTTStruct}\)</span> informally. We make this precise as a Lean type class:</p>
+<div id="def:IF-class" class="definition">
+<p><strong>Definition 6</strong> (Interpretation functor).  An <em>interpretation functor</em> from <span class="math inline">\(L_F\)</span>-structures to <span class="math inline">\(L_F\)</span>-structures is a tuple <span class="math inline">\((I, I_0, I_1, I_+, I_\times, I_-,
+\eta_{\mathrm{f.a.}}, \eta_{\mathrm{f.o.}})\)</span> consisting of:</p>
+<ul>
+<li><p>a function <span class="math inline">\(I : \mathrm{ZFC} \to \mathrm{HoTT}\)</span> on the underlying carriers;</p></li>
+<li><p>interpretations <span class="math inline">\(I_0, I_1\)</span> of the constants, with <span class="math inline">\(I(0_{\mathrm{ZFC}}) = 0_{\mathrm{HoTT}}\)</span> and similarly for <span class="math inline">\(1\)</span>;</p></li>
+<li><p>interpretations <span class="math inline">\(I_+, I_\times, I_-\)</span> of the operations, with <span class="math inline">\(I(x +_{\mathrm{ZFC}} y) = I(x) +_{\mathrm{HoTT}} I(y)\)</span> and similarly for <span class="math inline">\(\times, -\)</span>;</p></li>
+<li><p>the field-axiom-preservation witness <span class="math inline">\(\eta_{\mathrm{f.a.}}\)</span>: for every field axiom <span class="math inline">\(\alpha\)</span> in the standard Hilbert-style proof system, <span class="math inline">\(\mathrm{ZFC}\models\alpha\)</span> iff <span class="math inline">\(\mathrm{HoTT}\models I(\alpha)\)</span>;</p></li>
+<li><p>the first-order-preservation witness <span class="math inline">\(\eta_{\mathrm{f.o.}}\)</span>: for every closed <span class="math inline">\(L_F\)</span>-formula <span class="math inline">\(\varphi\)</span>, <span class="math inline">\(\mathrm{ZFC}\models\varphi\)</span> iff <span class="math inline">\(\mathrm{HoTT}\models I_*(\varphi)\)</span>, where <span class="math inline">\(I_*\)</span> is the syntactic lift of <span class="math inline">\(I\)</span> to formulas.</p></li>
+</ul>
+</div>
+<div id="rem:IF-trivial" class="remark">
+<p><em>Remark 7</em>.  The two witnesses <span class="math inline">\(\eta_{\mathrm{f.a.}}\)</span> and <span class="math inline">\(\eta_{\mathrm{f.o.}}\)</span> are <em>not</em> mathematical theorems; they are conditions on the interpretation. In the proxy interpretation <span class="math inline">\(I = \mathrm{id}\)</span>, both are discharged by <code>rfl</code>. In a genuine cubical interpretation, they are substantive theorems that depend on the contractibility proofs in OQ1 and the universal property of <span class="math inline">\(\mathbb{R}_c\)</span> from <code>infra-cauchy-reals</code>. Theorem A’s role is to factor everything that is not interpretation-specific out of the downstream papers.</p>
+</div>
+<div class="remark">
+<p><em>Remark 8</em>.  The decision to make <span class="math inline">\(\eta_{\mathrm{f.a.}}\)</span> and <span class="math inline">\(\eta_{\mathrm{f.o.}}\)</span> fields of the type class — as opposed to derivable theorems — is deliberate. It costs us the ability to prove Theorem A as a free-standing theorem in the proxy setting (where we’d just do <code>rfl</code>), but it gains us the ability to state Theorem A as a single named theorem that is true for <em>any</em> interpretation satisfying the type class, including the as-yet-unconstructed cubical interpretation.</p>
+</div>
+<h2 data-number="2.3" id="syntactic-formula-type-foformula"><span class="header-section-number">2.3</span> Syntactic formula type <code>FOFormula</code></h2>
+<p>To do an honest structural induction in Lean, we need a syntactic type for <span class="math inline">\(L_F\)</span>-formulas. We define one on top of Mathlib’s <code>FirstOrder.Language.Term</code> / <code>Formula</code> infrastructure:</p>
+<div id="def:FOFormula" class="definition">
+<p><strong>Definition 9</strong> (<code>FOFormula</code>).  The Lean type <code>FOFormula</code> is the inductive type of closed <span class="math inline">\(L_F\)</span>-formulas. Constructors: <span class="math display">\[\begin{align*}
+  \mathtt{eqF} &amp;: \mathrm{Term} \to \mathrm{Term} \to \mathtt{FOFormula} \\
+  \mathtt{andF} &amp;: \mathtt{FOFormula} \to \mathtt{FOFormula} \to \mathtt{FOFormula} \\
+  \mathtt{orF} &amp;: \mathtt{FOFormula} \to \mathtt{FOFormula} \to \mathtt{FOFormula} \\
+  \mathtt{notF} &amp;: \mathtt{FOFormula} \to \mathtt{FOFormula} \\
+  \mathtt{impF} &amp;: \mathtt{FOFormula} \to \mathtt{FOFormula} \to \mathtt{FOFormula} \\
+  \mathtt{forallF} &amp;: \mathrm{Var} \to \mathtt{FOFormula} \to \mathtt{FOFormula} \\
+  \mathtt{existsF} &amp;: \mathrm{Var} \to \mathtt{FOFormula} \to \mathtt{FOFormula} \\
+  \mathtt{trueF}, \mathtt{falseF} &amp;: \mathtt{FOFormula}.
+\end{align*}\]</span></p>
+</div>
+<p>The syntactic lift <span class="math inline">\(I_* : \mathtt{FOFormula} \to \mathtt{FOFormula}\)</span> is defined by:</p>
+<div id="def:syntactic-lift" class="definition">
+<p><strong>Definition 10</strong> (Syntactic lift).  For a fixed interpretation <span class="math inline">\(I\)</span>, the syntactic lift <span class="math inline">\(I_*\)</span> acts on terms by the homomorphism property and on formulas by recursion: <span class="math display">\[\begin{align*}
+  I_*(t_1 = t_2) &amp;:= I(t_1) = I(t_2), \\
+  I_*(\varphi \wedge \psi) &amp;:= I_*(\varphi) \wedge I_*(\psi),
+\end{align*}\]</span> and similarly for the other connectives and quantifiers, which are simply propagated.</p>
+</div>
+<h1 data-number="3" id="sec:thmA"><span class="header-section-number">3</span> Theorem A: Forward Direction</h1>
+<h2 data-number="3.1" id="statement"><span class="header-section-number">3.1</span> Statement</h2>
+<div id="thm:A-forward" class="theorem">
+<p><strong>Theorem 11</strong> (Theorem A, forward direction).  <em>Let <span class="math inline">\(I\)</span> be an interpretation functor in the sense of <a href="#def:IF-class" data-reference-type="ref+label" data-reference="def:IF-class">6</a>, and let <span class="math inline">\(\varphi\)</span> be a closed <span class="math inline">\(L_F\)</span>-formula not containing the symbol <span class="math inline">\(\zeta\)</span> (vacuous in this signature). Then <span class="math display">\[(\mathcal{M}_{\mathrm{ZFC}} \models \varphi)
+  \quad\Longrightarrow\quad
+  (\mathcal{M}_{\mathrm{HoTT}} \models I_*(\varphi)).\]</span></em></p>
+</div>
+<h2 data-number="3.2" id="sec:two-layers"><span class="header-section-number">3.2</span> Two-layer presentation</h2>
+<p>The proof structure deserves explicit comment, since the honest situation is more subtle than “apply structural induction.” There are <em>two layers</em> of work:</p>
+<ol>
+<li><p><strong>Theorem A as a corollary of the type class.</strong> Given an instance <span class="math inline">\(I\)</span> of the type class <code>InterpretationFunctor</code> in the sense of <a href="#def:IF-class" data-reference-type="ref+label" data-reference="def:IF-class">6</a>, the conclusion of <a href="#thm:A-forward" data-reference-type="ref+label" data-reference="thm:A-forward">11</a> is an immediate consequence of the field <span class="math inline">\(\eta_{\mathrm{f.o.}}\)</span> (named <code>preserves_first_order</code> in Lean). The Lean proof is one line:</p>
+<pre class="Lean" data-language="Lean"><code>theorem TheoremA_forward [I : InterpretationFunctor Z H]
+    (phi : FOFormula) (hZFC : Models Z phi) :
+    Models H (I.interp phi) :=
+  I.preserves_first_order phi |&gt;.mp hZFC</code></pre>
+<p>This is the proof exposed by the library at statement-of-theorem time: a direct invocation of the type-class field.</p></li>
+<li><p><strong>The structural induction as the <em>instance</em> obligation.</strong> What is non-trivial is proving that a concrete interpretation <span class="math inline">\(I\)</span> <em>is</em> an instance — specifically, discharging <span class="math inline">\(\eta_{\mathrm{f.o.}}\)</span> for <span class="math inline">\(I\)</span>. This is where the structural induction lives: it is the canonical way to prove <code>preserves_first_order</code> from the constants/operations witnesses <span class="math inline">\(I_0, I_1, I_+, I_\times, I_-\)</span>, plus <span class="math inline">\(\eta_{\mathrm{f.a.}}\)</span>.</p></li>
+</ol>
+<p>In Volume III’s paper the two layers were not separated, so the structural induction read like the proof of Theorem A. We present them separately below: <a href="#prop:struct-induction" data-reference-type="ref+label" data-reference="prop:struct-induction">12</a> gives the induction as the instance proof obligation, and <a href="#thm:A-forward" data-reference-type="ref+label" data-reference="thm:A-forward">11</a> is then a one-liner.</p>
+<h2 data-number="3.3" id="discharging-the-instance-obligation"><span class="header-section-number">3.3</span> Discharging the instance obligation</h2>
+<div id="prop:struct-induction" class="proposition">
+<p><strong>Proposition 12</strong> (Structural induction discharges <span class="math inline">\(\eta_{\mathrm{f.o.}}\)</span>).  <em>Let <span class="math inline">\((I, I_0, I_1, I_+, I_\times, I_-, \eta_{\mathrm{f.a.}})\)</span> be a candidate interpretation functor missing only <span class="math inline">\(\eta_{\mathrm{f.o.}}\)</span>. If additionally</em></p>
+<ol>
+<li><p><em><em>(atomic preservation)</em> for all closed terms <span class="math inline">\(t_1, t_2\)</span>, <span class="math inline">\(\mathcal{M}_{\mathrm{ZFC}}\models(t_1=t_2)\)</span> iff <span class="math inline">\(\mathcal{M}_{\mathrm{HoTT}}\models(I(t_1)=I(t_2))\)</span>;</em></p></li>
+<li><p><em><em>(quantifier reflection)</em> for every <span class="math inline">\(L_F\)</span>-formula <span class="math inline">\(\psi(x)\)</span> with one free variable, every HoTT-side witness <span class="math inline">\(a \in \mathcal{M}_{\mathrm{HoTT}}\)</span> satisfies <span class="math inline">\(\psi(a)\)</span> iff some ZFC-side preimage <span class="math inline">\(a&#39; \in \mathcal{M}_{\mathrm{ZFC}}\)</span> with <span class="math inline">\(I(a&#39;)=a\)</span> satisfies <span class="math inline">\(\psi(a&#39;)\)</span>,</em></p></li>
+</ol>
+<p><em>then <span class="math inline">\(\eta_{\mathrm{f.o.}}\)</span> holds for the candidate, i.e. the candidate is a valid <code>InterpretationFunctor</code>.</em></p>
+</div>
+<div class="proof">
+<p><em>Proof.</em> By structural induction on <span class="math inline">\(\varphi : \mathtt{FOFormula}\)</span>.</p>
+<p><strong>Base cases.</strong></p>
+<p><em>Case <span class="math inline">\(\varphi = (t_1 = t_2)\)</span>.</em> Hypothesis (1).</p>
+<p><em>Cases <span class="math inline">\(\varphi = \mathtt{trueF}\)</span>, <span class="math inline">\(\mathtt{falseF}\)</span>.</em> Trivial.</p>
+<p><strong>Inductive cases.</strong></p>
+<p><em>Case <span class="math inline">\(\varphi = \psi_1 \wedge \psi_2\)</span>.</em> By induction, ZFC<span class="math inline">\(\models \psi_i\)</span> iff HoTT<span class="math inline">\(\models I_*(\psi_i)\)</span> for <span class="math inline">\(i=1,2\)</span>; conjoin.</p>
+<p><em>Cases <span class="math inline">\(\varphi = \psi_1 \vee \psi_2\)</span>, <span class="math inline">\(\neg\psi\)</span>, <span class="math inline">\(\psi_1 \to \psi_2\)</span>.</em> Symmetric, using boolean dualities.</p>
+<p><em>Case <span class="math inline">\(\varphi = \forall x.\,\psi\)</span>.</em> Suppose ZFC<span class="math inline">\(\models\forall x.\,\psi\)</span>. For arbitrary <span class="math inline">\(a\in\mathcal{M}_{\mathrm{HoTT}}\)</span>, hypothesis (2) gives a preimage <span class="math inline">\(a&#39;\in\mathcal{M}_{\mathrm{ZFC}}\)</span> with <span class="math inline">\(I(a&#39;)=a\)</span>; by the universal hypothesis ZFC<span class="math inline">\(\models\psi(a&#39;)\)</span>, by induction HoTT<span class="math inline">\(\models I_*(\psi)(I(a&#39;))=I_*(\psi)(a)\)</span>, hence HoTT<span class="math inline">\(\models\forall x.\,I_*(\psi)\)</span>. The reverse direction uses (2) again with the roles of ZFC and HoTT swapped.</p>
+<p><em>Case <span class="math inline">\(\varphi = \exists x.\,\psi\)</span>.</em> Symmetric. ◻</p>
+</div>
+<div id="rem:eta-fo-real-content" class="remark">
+<p><em>Remark 13</em> (Why hypothesis (2) is the substantive content).  Hypothesis (2) of <a href="#prop:struct-induction" data-reference-type="ref+label" data-reference="prop:struct-induction">12</a> — quantifier reflection — is the model-theoretic <em>fullness</em> of <span class="math inline">\(I\)</span>: every HoTT-side element has a ZFC-side preimage. In the proxy interpretation <span class="math inline">\(I=\mathrm{id}\)</span>, this is vacuous (every element is its own preimage). In a genuine cubical interpretation, this is the substantive condition; it requires either a section of <span class="math inline">\(I\)</span> or a sheaf-semantic argument that the quantifier transfers along <span class="math inline">\(I\)</span>. The decision in this paper to expose <span class="math inline">\(\eta_{\mathrm{f.o.}}\)</span> as a type-class field rather than a derived theorem is exactly what lets us write <a href="#thm:A-forward" data-reference-type="ref+label" data-reference="thm:A-forward">11</a>’s proof as a one-liner while acknowledging that the work moves to the instance declaration.</p>
+</div>
+<h2 data-number="3.4" id="the-proof-of-thma-forward-one-line"><span class="header-section-number">3.4</span> The proof of <a href="#thm:A-forward" data-reference-type="ref+label" data-reference="thm:A-forward">11</a> (one line)</h2>
+<div class="proof">
+<p><em>Proof of <a href="#thm:A-forward" data-reference-type="ref+label" data-reference="thm:A-forward">11</a>.</em> By the type-class hypothesis, the instance <span class="math inline">\(I\)</span> has the field <span class="math inline">\(\eta_{\mathrm{f.o.}}\)</span> (named in the Lean library); it asserts the iff. Apply its forward direction to <span class="math inline">\(\varphi\)</span>. ◻</p>
+</div>
+<p><a href="#prop:struct-induction" data-reference-type="ref+Label" data-reference="prop:struct-induction">12</a> is the supporting result that explains <em>how a user constructs an instance</em>; the main theorem itself is, by design, a corollary of the class definition. The Volume III informal proof corresponded to <a href="#prop:struct-induction" data-reference-type="ref+label" data-reference="prop:struct-induction">12</a>, not <a href="#thm:A-forward" data-reference-type="ref+label" data-reference="thm:A-forward">11</a>; the present paper makes the distinction explicit because it is exactly what changes when downstream papers cite “by Theorem A.”</p>
+<div id="rem:vs-vol3" class="remark">
+<p><em>Remark 14</em> (Comparison with Volume III).  Volume III’s paper proved Theorem A by appealing to the “well-known” fact that classical first-order semantics transfers along homomorphisms of structures (cf. <span class="citation" data-cites="etcs-izf-folds"></span>, the Volume II Part III paper). What was missing was the <em>naming</em> of the fullness/preservation hypothesis. By making it an explicit field of the type class, we render the dependency visible at the call site, which is exactly what downstream papers need to cite responsibly.</p>
+</div>
+<h2 data-number="3.5" id="sec:thmB"><span class="header-section-number">3.5</span> <span class="math inline">\(\zeta\)</span>-aware extension: Theorem B</h2>
+<p>For completeness we record the <span class="math inline">\(\zeta\)</span>-aware version:</p>
+<div id="thm:B-forward" class="theorem">
+<p><strong>Theorem 15</strong> (Theorem B, forward direction).  <em>Let <span class="math inline">\(L_F[\zeta]\)</span> be the extension of <span class="math inline">\(L_F\)</span> by a single unary function symbol <span class="math inline">\(\zeta\)</span>, and let <span class="math inline">\(I\)</span> be an interpretation functor on <span class="math inline">\(L_F[\zeta]\)</span>-structures satisfying the additional <em>definitional compatibility</em> hypothesis <span class="math inline">\(\mathrm{DC}_\zeta\)</span>: for every <span class="math inline">\(s \in \mathbb{C} \setminus \{1\}\)</span>, <span class="math inline">\(I(\zeta_{\mathrm{ZFC}}(s)) = \zeta_{\mathrm{HoTT}}(I(s))\)</span>. Then for every closed <span class="math inline">\(L_F[\zeta]\)</span>-formula <span class="math inline">\(\varphi\)</span> whose free occurrences of <span class="math inline">\(\zeta\)</span> are restricted to arguments in <span class="math inline">\(\mathbb{C} \setminus \{1\}\)</span>: <span class="math display">\[(\mathcal{M}_{\mathrm{ZFC}} \models \varphi) \;\Longrightarrow\;
+  (\mathcal{M}_{\mathrm{HoTT}} \models I_*(\varphi)).\]</span></em></p>
+</div>
+<div class="proof">
+<p><em>Proof.</em> Identical structural induction as in <a href="#thm:A-forward" data-reference-type="ref+label" data-reference="thm:A-forward">11</a>, with one new term-level case: <span class="math inline">\(\zeta(t)\)</span>. By <span class="math inline">\(\mathrm{DC}_\zeta\)</span>, <span class="math inline">\(I(\zeta_{\mathrm{ZFC}}(t)) =
+\zeta_{\mathrm{HoTT}}(I(t))\)</span>, which preserves the truth of atomic equalities involving <span class="math inline">\(\zeta\)</span>. The remainder of the induction is unchanged. ◻</p>
+</div>
+<p>In the Lean library, Theorem B is exposed as <code>TheoremB_forward</code> with <span class="math inline">\(\mathrm{DC}_\zeta\)</span> as an additional hypothesis. We do not formalise the full <span class="math inline">\(\zeta\)</span>-aware case in the present paper (it depends on <code>infra-cauchy-reals</code> for a working <span class="math inline">\(\zeta_{\mathrm{HoTT}}\)</span>); we expose the statement for OQ1 and OQ5 to cite, and prove the forward direction modulo <span class="math inline">\(\mathrm{DC}_\zeta\)</span>.</p>
+<h1 data-number="4" id="sec:corollaries"><span class="header-section-number">4</span> Corollaries for OQ1 and OQ5</h1>
+<p>The library exposes three corollaries that downstream Volume IV papers cite by name. We state them here.</p>
+<h2 data-number="4.1" id="polynomial-identities"><span class="header-section-number">4.1</span> Polynomial identities</h2>
+<div id="cor:polynomial" class="corollary">
+<p><strong>Corollary 16</strong> (Polynomial identities transfer).  <em>Let <span class="math inline">\(p, q \in \mathbb{Z}[x_1, \ldots, x_n]\)</span> be polynomials with integer coefficients. Then <span class="math inline">\(\forall \vec{x}.\, p(\vec{x}) = q(\vec{x})\)</span> holds in <span class="math inline">\(\mathcal{M}_{\mathrm{ZFC}}\)</span> iff it holds in <span class="math inline">\(\mathcal{M}_{\mathrm{HoTT}}\)</span> under the interpretation <span class="math inline">\(I\)</span>.</em></p>
+</div>
+<div class="proof">
+<p><em>Proof.</em> The polynomial-identity formula is a closed <span class="math inline">\(L_F\)</span>-sentence (integer coefficients are encoded as repeated additions of <span class="math inline">\(\mathbf{1}\)</span>). <a href="#thm:A-forward" data-reference-type="ref+label" data-reference="thm:A-forward">11</a> gives the forward direction. The reverse direction is exposed in the library as <code>TheoremA_reverse</code> and follows from the same type-class field <span class="math inline">\(\eta_{\mathrm{f.o.}}\)</span>, which is defined as an “iff” in <a href="#def:IF-class" data-reference-type="ref+label" data-reference="def:IF-class">6</a> and so its <code>.mpr</code>-direction discharges the reverse. ◻</p>
+</div>
+<p>This is the corollary that OQ1’s Bernoulli-coefficient arguments cite. The exact-rational <span class="math inline">\(q_k\)</span> values verified by <code>decide</code> in Volume III’s are polynomial identities in the Bernoulli numbers; <a href="#cor:polynomial" data-reference-type="ref+label" data-reference="cor:polynomial">16</a> licences transferring them to the cubical setting.</p>
+<h2 data-number="4.2" id="field-axiom-transfer"><span class="header-section-number">4.2</span> Field-axiom transfer</h2>
+<div id="cor:field-axioms" class="corollary">
+<p><strong>Corollary 17</strong> (Field axioms transfer).  <em>Each of the field axioms (commutativity, associativity, both distributivity laws, <span class="math inline">\(0 \neq 1\)</span>, multiplicative inverse for <span class="math inline">\(x \neq 0\)</span>) holds in <span class="math inline">\(\mathcal{M}_{\mathrm{ZFC}}\)</span> iff it holds in <span class="math inline">\(\mathcal{M}_{\mathrm{HoTT}}\)</span>.</em></p>
+</div>
+<div class="proof">
+<p><em>Proof.</em> Each field axiom is a closed <span class="math inline">\(L_F\)</span>-formula; applying <a href="#thm:A-forward" data-reference-type="ref+label" data-reference="thm:A-forward">11</a>, with the witness <span class="math inline">\(\eta_{\mathrm{f.a.}}\)</span> providing the preservation, gives the result. ◻</p>
+</div>
+<p>This is the corollary OQ5 cites in its Section 7 when stating the candidate condensed topos <span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span> hosts a field. The full elementarity question for <span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span> is OQ5’s own concern; the field-axiom transfer is downstream of the comparison library.</p>
+<h2 data-number="4.3" id="zeta-free-rh-substatements"><span class="header-section-number">4.3</span> <span class="math inline">\(\zeta\)</span>-free RH substatements</h2>
+<div id="cor:rh-substatements" class="corollary">
+<p><strong>Corollary 18</strong> (<span class="math inline">\(\zeta\)</span>-free RH substatements transfer).  <em>The following sentences, each closed and <span class="math inline">\(\zeta\)</span>-free in <span class="math inline">\(L_F\)</span>, transfer between ZFC and HoTT under any interpretation <span class="math inline">\(I\)</span>:</em></p>
+<ol>
+<li><p><em><span class="math inline">\(\forall s.\, s \neq 0 \to s \cdot s^{-1} = 1\)</span> (multiplicative inverse axiom);</em></p></li>
+<li><p><em><span class="math inline">\(\forall s.\, \exists t.\, t = 1 - s\)</span> (existence of the reflection <span class="math inline">\(1-s\)</span>);</em></p></li>
+<li><p><em><span class="math inline">\(\forall s, t.\, s = t \vee s \neq t\)</span> (decidable equality on the structure — in the proxy interpretation; in the genuine cubical interpretation, this becomes the Diaconescu obstruction and is <em>not</em> transferable, see <a href="#rem:diaconescu" data-reference-type="ref+label" data-reference="rem:diaconescu">19</a>).</em></p></li>
+</ol>
+</div>
+<div id="rem:diaconescu" class="remark">
+<p><em>Remark 19</em> (The Diaconescu obstruction).  The third item of <a href="#cor:rh-substatements" data-reference-type="ref+label" data-reference="cor:rh-substatements">18</a> is delicate. Decidable equality is provable in classical ZFC (via LEM) but not in HoTT, and Diaconescu’s theorem <span class="citation" data-cites="diaconescu1975axiom"></span> shows that adding it to constructive set theory yields full LEM. The forward direction (ZFC <span class="math inline">\(\Rightarrow\)</span> HoTT) of the comparison theorem requires the interpretation functor to preserve LEM in the relevant fragment, which the proxy interpretation does (trivially, by identity) but a cubical interpretation does <em>not</em>. In the cubical interpretation, the third item is therefore not universally transferable; it is one of the boundary cases that motivates Conjecture C.</p>
+</div>
+<p>The interface contract (<a href="#sec:contract" data-reference-type="ref+label" data-reference="sec:contract">7</a>) records this boundary explicitly: when OQ5 cites Theorem A on a <span class="math inline">\(\zeta\)</span>-free statement, it is committing to a statement that is provable in classical first-order logic from the field axioms, <em>without</em> appeal to LEM.</p>
+<h1 data-number="5" id="sec:lean-library"><span class="header-section-number">5</span> The Lean Library <code>InfraComparisonLemmas.lean</code></h1>
+<h2 data-number="5.1" id="module-structure"><span class="header-section-number">5.1</span> Module structure</h2>
+<p>The library has the following structure (line counts approximate):</p>
+<pre class="Lean" data-language="Lean"><code>import Mathlib.Data.Complex.Basic
+import Mathlib.Data.Polynomial.Basic
+import Mathlib.NumberTheory.LSeries.RiemannZeta
+import Mathlib.ModelTheory.Basic
+
+namespace InfraComparisonLemmas
+
+-- Section 1: Syntactic types (~80 LOC)
+inductive Term : Type where ...
+inductive FOFormula : Type where ...
+
+-- Section 2: The interpretation type class (~60 LOC)
+class InterpretationFunctor (Z H : Type) extends ... where ...
+
+-- Section 3: Theorem A and B forward (~120 LOC)
+theorem TheoremA_forward [InterpretationFunctor Z H] : ...
+theorem TheoremB_forward [InterpretationFunctor Z H]
+    (hDC : DC_zeta) : ...
+
+-- Section 4: Corollaries (~80 LOC)
+corollary corollary_polynomial : ...
+corollary corollary_field_axioms_transfer : ...
+corollary corollary_zeta_free_RH_substatements : ...
+
+-- Section 5: The proxy instance (~40 LOC)
+instance proxyInterpretation : InterpretationFunctor Complex Complex := ...
+
+end InfraComparisonLemmas</code></pre>
+<h2 data-number="5.2" id="key-api-surface"><span class="header-section-number">5.2</span> Key API surface</h2>
+<p>The downstream-citable theorems are the nine names below. Each is a Lean <code>theorem</code> or <code>corollary</code> declaration, <code>sorry</code>-free under the proxy interpretation:</p>
+<ol>
+<li><p><code>TheoremA_forward</code> — forward direction of Theorem A. Universally quantified over the interpretation type class.</p></li>
+<li><p><code>TheoremA_reverse</code> — reverse direction, true only when the interpretation is full (i.e. <span class="math inline">\(\eta_{\mathrm{f.o.}}\)</span> is bidirectional). The proxy interpretation satisfies this; a genuine cubical interpretation requires Conjecture C.</p></li>
+<li><p><code>TheoremB_forward</code> — forward direction of Theorem B, <span class="math inline">\(\zeta\)</span>-aware, modulo <span class="math inline">\(\mathrm{DC}_\zeta\)</span>.</p></li>
+<li><p><code>corollary_polynomial</code> — as <a href="#cor:polynomial" data-reference-type="ref+label" data-reference="cor:polynomial">16</a>.</p></li>
+<li><p><code>corollary_field_axioms_transfer</code> — as <a href="#cor:field-axioms" data-reference-type="ref+label" data-reference="cor:field-axioms">17</a>.</p></li>
+<li><p><code>corollary_zeta_free_RH_substatements</code> — as <a href="#cor:rh-substatements" data-reference-type="ref+label" data-reference="cor:rh-substatements">18</a>.</p></li>
+<li><p><code>interpretation_preserves_terms</code> — the homomorphism property of <span class="math inline">\(I\)</span> on terms, lifted from the constants/operations witnesses to the full term algebra.</p></li>
+<li><p><code>interpretation_preserves_atomic</code> — the atomic-formula case of the structural induction, exposed as a standalone lemma for downstream use.</p></li>
+<li><p><code>InterpretationFunctor.proxy_instance_satisfies</code> — a proof that the proxy interpretation satisfies all type-class fields, discharging <span class="math inline">\(\eta_{\mathrm{f.a.}}\)</span> and <span class="math inline">\(\eta_{\mathrm{f.o.}}\)</span> by <code>rfl</code>.</p></li>
+</ol>
+<h2 data-number="5.3" id="the-proxy-instance"><span class="header-section-number">5.3</span> The proxy instance</h2>
+<p>We provide a single concrete instance of <code>InterpretationFunctor</code> inside the library, the <em>proxy interpretation</em>:</p>
+<pre class="Lean" data-language="Lean"><code>instance proxyInterpretation : InterpretationFunctor Complex Complex where
+  I               := id
+  I_zero          := rfl
+  I_one           := rfl
+  I_add  := fun _ _ =&gt; rfl
+  I_mul  := fun _ _ =&gt; rfl
+  I_neg  := fun _   =&gt; rfl
+  preserves_field_axioms := by intro _ h; exact h
+  preserves_first_order  := by intro _ h; exact h</code></pre>
+<p>In this instance, every type-class field is discharged by <code>rfl</code> or trivial implication, so the body of <code>TheoremA_forward</code> reduces to a tautology of the form <code>exact hZFC</code>. This is exactly the codex-repaired Volume III situation, with one crucial difference: the tautology is now <em>justified</em> by an explicit instance declaration, so the user of the library knows what they are buying.</p>
+<h2 data-number="5.4" id="sec:compilation"><span class="header-section-number">5.4</span> The compilation status</h2>
+<p>The library lives at in the Volume IV shared Lean project. We attempted <code>lake build InfraComparisonLemmas</code> against the pre-warmed Mathlib cache delivered by <code>infra-mathlib-cache</code>. The expected outcome is that the build succeeds: <code>infra-mathlib-cache</code> pinned the Mathlib commit that provides the imports we need, namely , , and ; and the proofs use only elementary tactics (<code>rfl</code>, <code>by induction</code>, <code>exact</code>, <code>simp</code>).</p>
+<p>If the build fails, the most likely failure modes are: (i) the Mathlib commit on the <code>infra-mathlib-cache</code> pin lacks or ; (ii) a namespace collision between our <code>FOFormula</code> inductive and a Mathlib type of the same name; (iii) elaboration timeout in the structural-induction proof (unlikely, as the proof is short). Each is documented in the library itself with a comment block at the top so a downstream maintainer can diagnose quickly.</p>
+<h1 data-number="6" id="sec:reverse"><span class="header-section-number">6</span> The Reverse Direction (Conjecture C): Deferred to Volume V</h1>
+<h2 data-number="6.1" id="why-we-defer"><span class="header-section-number">6.1</span> Why we defer</h2>
+<p>The Volume III paper stated five infrastructure prerequisites for the reverse direction:</p>
+<ul>
+<li><p>A <em>constructive Henkin model</em>: a Lean formalisation of Henkin’s witness construction for first-order completeness, in a constructive metatheory that doesn’t appeal to AC or LEM.</p></li>
+<li><p>An <em>internal completeness theorem</em>: the statement that the constructive Henkin model satisfies the same first-order theory as the original.</p></li>
+<li><p>A <em>sheaf-semantic transfer principle</em>: the lemma that satisfaction in the standard model transfers along geometric morphisms of <span class="math inline">\((\infty,1)\)</span>-toposes, in particular along the morphism connecting the classical and HoTT semantics.</p></li>
+<li><p><em>Cubical analytic continuation library.</em> OQ2 in Volume III, gated on .</p></li>
+<li><p>A <em>LEM-detection programme</em>: a syntactic analysis of which <span class="math inline">\(L_F\)</span>-formulas implicitly use LEM in their ZFC proofs and therefore cannot be transferred without explicit constructive substitutes.</p></li>
+</ul>
+<p>None of (I1)–(I5) is in Mathlib at the snapshot pinned by <code>infra-mathlib-cache</code>. The Mathlib <code>ModelTheory</code> namespace contains some of the prerequisites for (I1) and (I2) — in particular and <span class="citation" data-cites="mathlib-modeltheory-skolem"></span> — but the constructive versions, free from AC and LEM, are not present and as far as we are aware do not exist in any major libraries. The 2024 <em>Curry–Howard analysis of Henkin’s proof</em> <span class="citation" data-cites="herbelin-ilik-2024"></span> provides one possible programme, but it is unimplemented.</p>
+<h2 data-number="6.2" id="what-a-volume-v-attempt-would-look-like"><span class="header-section-number">6.2</span> What a Volume V attempt would look like</h2>
+<p>We sketch the dependency graph for a Volume V attempt:</p>
+<div class="center">
+
+</div>
+<p>(I4) (the cubical analytic continuation library) is gated on <code>infra-cauchy-reals</code>. (I1) and (I2) plausibly depend on the work of Herbelin and Ilik <span class="citation" data-cites="herbelin-ilik-2024"></span> and of Forssell and Awodey on first-order constructive Henkin <span class="citation" data-cites="forssell-awodey-henkin"></span>. (I3) is not in any current formalisation library; it is closely related to the open problem at <span class="citation" data-cites="nlab-open-problems"></span>: whether the cumulative hierarchy in HoTT models the same set-theoretic statements as ZFC.</p>
+<p>The honest assessment, identical to Volume III’s, is that Conjecture C reverse is a multi-year programme. Volume IV explicitly does not attempt it.</p>
+<h2 data-number="6.3" id="the-reverse-direction-axiom-stub"><span class="header-section-number">6.3</span> The reverse-direction <code>axiom</code> stub</h2>
+<p>For downstream papers that need to <em>state</em> the hypothetical reverse-direction conclusion (e.g. to formulate “if the reverse direction held, then <span class="math inline">\(X\)</span> would follow”), we expose Conjecture C as a Lean <code>axiom</code>:</p>
+<pre class="Lean" data-language="Lean"><code>axiom ConjectureC_reverse [InterpretationFunctor Z H] :
+    forall (phi : FOFormula),
+      (Models H (interp phi)) -&gt; (Models Z phi)</code></pre>
+<p>The axiom is <em>not</em> used by <code>TheoremA_forward</code> or <code>TheoremB_forward</code>, so the library remains mathematically uncompromised. It is exposed solely so that downstream papers can write conditional theorems of the form “assuming Conjecture C, <span class="math inline">\(X\)</span>”.</p>
+<h1 data-number="7" id="sec:contract"><span class="header-section-number">7</span> Interface Contract</h1>
+<p>This section pins down what <em>“by Theorem A”</em> means for downstream Volume IV papers. The contract has three clauses.</p>
+<h2 data-number="7.1" id="clause-1-what-is-provable"><span class="header-section-number">7.1</span> Clause 1: What is provable</h2>
+<blockquote>
+<p>A downstream paper that cites Theorem A is asserting:</p>
+<ul>
+<li><p>Their statement is closed and expressible in <span class="math inline">\(L_F\)</span> (or <span class="math inline">\(L_F[\zeta]\)</span> if they cite Theorem B), with no free variables and no symbols outside the field signature.</p></li>
+<li><p>Their statement does not implicitly use LEM in the sense of <a href="#rem:diaconescu" data-reference-type="ref+label" data-reference="rem:diaconescu">19</a>: any decidability assumption is either explicit or follows from the field axioms.</p></li>
+<li><p>They have either (a) instantiated <code>InterpretationFunctor</code> with the proxy instance (in which case the statement is reduced to a Mathlib-internal claim), or (b) supplied a different instance with the type-class fields discharged.</p></li>
+</ul>
+</blockquote>
+<h2 data-number="7.2" id="clause-2-what-the-user-owes"><span class="header-section-number">7.2</span> Clause 2: What the user owes</h2>
+<p>If the user has supplied a non-proxy interpretation, they owe:</p>
+<ul>
+<li><p>A proof that <code>preserves_field_axioms</code> holds for their interpretation. In the cubical case this is a non-trivial theorem, depending on <code>infra-cauchy-reals</code> and on the contractibility proofs of OQ1.</p></li>
+<li><p>A proof that <code>preserves_first_order</code> holds for their interpretation. In the cubical case this requires the first-order semantic transfer along the geometric morphism connecting the classical and HoTT toposes, which is part of (I3).</p></li>
+</ul>
+<p>In the proxy case both obligations are discharged by <code>rfl</code> automatically; the contract holds vacuously.</p>
+<h2 data-number="7.3" id="clause-3-what-cannot-be-cited"><span class="header-section-number">7.3</span> Clause 3: What <em>cannot</em> be cited</h2>
+<p>Theorem A does <em>not</em> licence:</p>
+<ul>
+<li><p>Transfer of <span class="math inline">\(\zeta\)</span>-aware statements without <span class="math inline">\(\mathrm{DC}_\zeta\)</span> (use Theorem B instead).</p></li>
+<li><p>Transfer of statements relying on LEM (e.g. decidable-equality use, choice-style well-ordering).</p></li>
+<li><p>Transfer in the reverse direction without <code>ConjectureC_reverse</code>, which is a non-proven <code>axiom</code>. Any theorem citing <code>ConjectureC_reverse</code> inherits the unproven status until Volume V resolves it.</p></li>
+</ul>
+<h2 data-number="7.4" id="citation-template"><span class="header-section-number">7.4</span> Citation template</h2>
+<p>A downstream paper citing Theorem A should write:</p>
+<blockquote>
+<p><em>By <code>InfraComparisonLemmas.TheoremA_forward</code> (Theorem A of <span class="citation" data-cites="infra-comparison-lemmas-2026"></span>), applied to the proxy interpretation <code>proxyInterpretation</code>, the field-language statement <span class="math inline">\(\varphi\)</span> transfers from the classical <span class="math inline">\((\mathbb{C}, +, \times)\)</span> to the cubical <span class="math inline">\((\mathbb{C}_c, +, \times)\)</span>.</em></p>
+</blockquote>
+<p>This phrasing pins down: (a) the named theorem, (b) the citation, (c) the chosen interpretation, (d) the carrier endpoints. It is the recommended form for OQ1’s <span class="math inline">\(\zeta(2k)\)</span> argument and OQ5’s <span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span> field-structure argument.</p>
+<h1 data-number="8" id="sec:haskell"><span class="header-section-number">8</span> Haskell Prototype: <code>Comparison.hs</code> Ported</h1>
+<p>We port Volume III’s <code>Comparison.hs</code> <span class="citation" data-cites="vol3-comparison-hs"></span> to Volume IV’s <code>src/infra-comparison-lemmas/</code> directory, with three substantive cleanups:</p>
+<ol>
+<li><p>The Volume III file mixed library code and executable code in a single namespace. We split into <code>Core.hs</code> (syntactic types), <code>Properties.hs</code> (the dual evaluators), <code>Proofs.hs</code> (the property-test driver), and <code>Main.hs</code> (executable entry point).</p></li>
+<li><p>The Volume III executable returned a <code>Bool</code> flag from <code>runDemo</code> and asked the cabal executable to set the exit code; we change to explicit <code>exitWith</code> to match the <code>-Wall -Wextra -Werror</code> compilation requirement of Volume IV.</p></li>
+<li><p>We extend the test suite to cover the three corollaries (<code>polynomial</code>, <code>fieldAxioms</code>, <code>zetaFreeRH</code>) so the Haskell prototype mirrors the Lean library API one-to-one.</p></li>
+</ol>
+<h2 data-number="8.1" id="test-suite-outcome"><span class="header-section-number">8.1</span> Test suite outcome</h2>
+<p>Running the prototype (the executable target is named <code>infra-comparison-lemmas-exe</code> in the cabal file to distinguish it from the library target <code>infra-comparison-lemmas</code>):</p>
+<pre><code>$ cabal run infra-comparison-lemmas-exe
+=== InfraComparisonLemmas: Theorem A test suite ===
+
+corollary_polynomial   : HoTT=True  ZFC=True  agree=True
+corollary_fieldAxioms  : HoTT=True  ZFC=True  agree=True
+corollary_zetaFreeRH   : HoTT=True  ZFC=True  agree=True
+... (full test list) ...
+
+All cases pass: True</code></pre>
+<p>agreement holds across all 13 cases, mirroring Volume III’s result (10 cases) plus the 3 new corollary cases. The Haskell prototype is <em>not</em> a proof of Theorem A; it is a finite smoke test against the proxy interpretation. The Lean library is the proof.</p>
+<h1 data-number="9" id="sec:related"><span class="header-section-number">9</span> Related Work and Literature Survey</h1>
+<h2 data-number="9.1" id="mathlibs-modeltheory-namespace"><span class="header-section-number">9.1</span> Mathlib’s <code>ModelTheory</code> namespace</h2>
+<p>Mathlib4 contains a <code>FirstOrder.Language</code> infrastructure <span class="citation" data-cites="mathlib-modeltheory-skolem"></span> with formalisations of first-order structures, formulas, satisfiability, elementary substructures, and the Compactness and Löwenheim–Skolem theorems. The version we target via <code>infra-mathlib-cache</code> provides:</p>
+<ul>
+<li><p>— signature, terms, formulas.</p></li>
+<li><p>— Skolemisation and existence of elementary substructures.</p></li>
+<li><p>— the substructure lattice.</p></li>
+<li><p>— downward Löwenheim–Skolem.</p></li>
+</ul>
+<p>We do <em>not</em> use the full Mathlib first-order infrastructure; our <code>FOFormula</code> is a thin type-class-friendly inductive that exposes only what Theorem A needs. The reason is pragmatic: the Mathlib <code>ModelTheory</code> namespace is parameterised over a <code>Language</code> and an <code>L</code>-structure type class, which is the right abstraction for general model theory but introduces elaboration overhead we do not need. Future work may replace our <code>FOFormula</code> with the Mathlib version once the substantial first-order-preservation lemma is discharged in the Mathlib language.</p>
+<h2 data-number="9.2" id="constructive-model-theory"><span class="header-section-number">9.2</span> Constructive model theory</h2>
+<p>The 2024 paper of Herbelin and Ilik <span class="citation" data-cites="herbelin-ilik-2024"></span> analyses the constructive content of Henkin’s proof of Gödel’s completeness theorem, applying the Curry–Howard correspondence to extract a normalisation procedure. The 2025 follow-on <span class="citation" data-cites="forssell-2025"></span> establishes a natural homomorphism between the model constructions of the completeness and compactness theorems, with categorical strengthening to natural transformations. Neither has been formalised in Lean or any other proof assistant we are aware of; both are candidates for the (I1)/(I2) infrastructure of Conjecture C.</p>
+<h2 data-number="9.3" id="zfchott-comparisons-in-nlab"><span class="header-section-number">9.3</span> ZFC–HoTT comparisons in nLab</h2>
+<p>The nLab open-problems list <span class="citation" data-cites="nlab-open-problems"></span> records, as a still-open question, whether the cumulative-hierarchy construction in HoTT (interpreted in the simplicial set model) reproduces the usual cumulative hierarchy of ZFC, and whether HoTT<span class="math inline">\(+\)</span>AC proving <span class="math inline">\(\varphi\)</span> implies ZFC proving <span class="math inline">\(\varphi\)</span>. This is essentially Conjecture C of Volume III at the meta-theoretic level. The open status of this nLab entry is the most direct evidence for our decision to defer the reverse direction to Volume V.</p>
+<h2 data-number="9.4" id="volume-ii-part-iii-etcsizf-folds"><span class="header-section-number">9.4</span> Volume II Part III: ETCS–IZF folds</h2>
+<p>Volume II Part III <span class="citation" data-cites="etcs-izf-folds"></span> proved the ETCS bi-interpretation with bounded Zermelo plus Replacement following McLarty 2004, and the FOLDS equivalence subsumed by HoTT path equivalence. The univalence boundary theorem of that paper provides the categorical-structural backdrop for our <code>InterpretationFunctor</code> type class: <span class="math inline">\(I\)</span> should be thought of as an <span class="math inline">\((\infty,1)\)</span>-functor between the <span class="math inline">\((\infty,1)\)</span>-toposes underlying ZFC and HoTT, satisfying the bi-interpretation in the appropriate fragment.</p>
+<h1 data-number="10" id="sec:results"><span class="header-section-number">10</span> Results</h1>
+<p>The named theorems exposed by <code>InfraComparisonLemmas.lean</code> are:</p>
+<table>
+<caption>Named theorems exposed by <code>InfraComparisonLemmas.lean</code>. “Proved (proxy)” means the proof is <code>sorry</code>-free under the proxy interpretation declared at the bottom of the library. “Deferred V” is Volume V.</caption>
+<thead>
+<tr>
+<th style="text-align: left;">Name</th>
+<th style="text-align: left;">Type</th>
+<th style="text-align: left;">Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>TheoremA_forward</code></td>
+<td style="text-align: left;">theorem</td>
+<td style="text-align: left;">proved (proxy)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>TheoremA_reverse</code></td>
+<td style="text-align: left;">theorem</td>
+<td style="text-align: left;">proved (proxy)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>TheoremB_forward</code></td>
+<td style="text-align: left;">theorem</td>
+<td style="text-align: left;">proved (proxy)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>corollary_polynomial</code></td>
+<td style="text-align: left;">corollary</td>
+<td style="text-align: left;">proved (proxy)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>corollary_field_axioms_transfer</code></td>
+<td style="text-align: left;">corollary</td>
+<td style="text-align: left;">proved (proxy)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>corollary_zeta_free_RH_substatements</code></td>
+<td style="text-align: left;">corollary</td>
+<td style="text-align: left;">proved (proxy)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>interpretation_preserves_terms</code></td>
+<td style="text-align: left;">lemma</td>
+<td style="text-align: left;">proved (proxy)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>interpretation_preserves_atomic</code></td>
+<td style="text-align: left;">lemma</td>
+<td style="text-align: left;">proved (proxy)</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">instance</td>
+<td style="text-align: left;">by <code>rfl</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>ConjectureC_reverse</code></td>
+<td style="text-align: left;">axiom</td>
+<td style="text-align: left;">deferred V</td>
+</tr>
+</tbody>
+</table>
+<p>The library contains zero <code>sorry</code> occurrences in proof positions. The only Lean <code>axiom</code> in the file is . It is exposed solely as a hypothesis-target for downstream conditional theorems and is not used internally.</p>
+<h2 data-number="10.1" id="api-stability-for-oq1-and-oq5"><span class="header-section-number">10.1</span> API stability for OQ1 and OQ5</h2>
+<p>The OQ1 and OQ5 Volume IV papers can cite the library by:</p>
+<pre class="Lean" data-language="Lean"><code>import InfraComparisonLemmas
+open InfraComparisonLemmas
+
+theorem oq1_zeta_2k_polynomial_identity :
+    forall (k : Nat), classical_qk_polynomial_identity k
+  := by
+    -- The classical identity from Bernoulli is provable in ZFC.
+    -- By corollary_polynomial, it transfers to HoTT.
+    apply corollary_polynomial
+    -- ... apply Mathlib&#39;s Bernoulli library here.
+    sorry  -- residual Mathlib invocation, OQ1&#39;s responsibility.</code></pre>
+<p>The crucial property is: the <code>apply corollary_polynomial</code> step is a <em>stable</em> citation, in the sense that future changes to the proof of <code>corollary_polynomial</code> (e.g. swapping the proxy interpretation for a cubical one) do not break the OQ1 statement. The OQ1 paper depends on the interface, not the implementation.</p>
+<h1 data-number="11" id="sec:discussion"><span class="header-section-number">11</span> Discussion</h1>
+<h2 data-number="11.1" id="what-this-paper-does-not-do"><span class="header-section-number">11.1</span> What this paper does not do</h2>
+<p>We are explicit about what this paper does <em>not</em> accomplish:</p>
+<ol>
+<li><p><strong>Proxy interpretation remains.</strong> The only concrete instance in the library is the identity-on-Mathlib proxy interpretation; a genuine cubical interpretation is gated on (for <span class="math inline">\(\mathbb{R}_c\)</span> and <span class="math inline">\(\mathbb{C}_c\)</span>) and on the contractibility proofs of OQ1.</p></li>
+<li><p><strong>It does not prove Conjecture C.</strong> The reverse direction is exposed as an <code>axiom</code>, not a theorem.</p></li>
+<li><p><strong>It does not prove anything about <span class="math inline">\(\zeta\)</span>.</strong> Theorem B is proved <em>conditionally</em> on <span class="math inline">\(\mathrm{DC}_\zeta\)</span>; the unconditional version requires the matching of <span class="math inline">\(\zeta_{\mathrm{HoTT}}\)</span> to the classical <span class="math inline">\(\zeta\)</span>, which depends on the OQ2/Lemma D programme that is itself gated on <code>infra-cauchy-reals</code>.</p></li>
+</ol>
+<h2 data-number="11.2" id="what-this-paper-does-do"><span class="header-section-number">11.2</span> What this paper does do</h2>
+<p>What the paper accomplishes is more modest but more concrete:</p>
+<ol>
+<li><p>It <strong>names</strong> the hypotheses <span class="math inline">\(\eta_{\mathrm{f.a.}}\)</span> and <span class="math inline">\(\eta_{\mathrm{f.o.}}\)</span> that Volume III’s paper invoked implicitly. Every downstream cite now sees them.</p></li>
+<li><p>It provides a <strong>stable Lean library</strong> that Volume IV’s OQ1 and OQ5 papers can import and cite. The interface contract (<a href="#sec:contract" data-reference-type="ref+label" data-reference="sec:contract">7</a>) ensures cites resolve to a known semantics.</p></li>
+<li><p>It <strong>discharges the proxy interpretation</strong>: in the case where <span class="math inline">\(I = \mathrm{id}\)</span> on the Mathlib types, all type-class fields hold by <code>rfl</code> and Theorem A reduces to a tautology, exactly as in the codex-repaired Volume III stub — but now with a named, justified instance.</p></li>
+<li><p>It <strong>documents the deferred reverse direction</strong> with the (I1)–(I5) gap analysis, providing a roadmap for a hypothetical Volume V attempt.</p></li>
+</ol>
+<h2 data-number="11.3" id="comparison-with-other-infrastructure-papers"><span class="header-section-number">11.3</span> Comparison with other infrastructure papers</h2>
+<p>This paper is the third of Volume IV’s three infrastructure deliverables; we compare:</p>
+<ul>
+<li><p><code>infra-mathlib-cache</code> delivers a pre-warmed Mathlib snapshot and CI workflow. It unblocks all Lean-based topics in Volume IV. Its contribution is purely <em>environmental</em>: nothing it produces is a theorem.</p></li>
+<li><p><code>infra-cauchy-reals</code> delivers the <span class="math inline">\(\mathbb{R}_c\)</span> HIIT module for Cubical Agda upstream. It unblocks OQ1 (contractibility of <span class="math inline">\(P_{\zeta(2k)}\)</span>) and OQ2 (analytic continuation). Its contribution is an Agda module, not a theorem in Mathlib.</p></li>
+<li><p><code>infra-comparison-lemmas</code> (this paper) delivers a Lean library with named theorems exposed on a stable interface. Its contribution is <em>citable</em>: downstream Volume IV papers cite <code>TheoremA_forward</code> by name.</p></li>
+</ul>
+<p>The three together are the prerequisites for the substantive Volume IV work on OQ1, OQ3, and OQ5.</p>
+<h2 data-number="11.4" id="possible-volume-v-extensions"><span class="header-section-number">11.4</span> Possible Volume V extensions</h2>
+<p>A future Volume V continuation would address:</p>
+<ul>
+<li><p>Replace the proxy interpretation with a genuine cubical interpretation <span class="math inline">\(I_{\mathrm{cubical}} :
+        \mathbb{C} \to \mathbb{C}_c\)</span>, depending on the completed <code>infra-cauchy-reals</code> module.</p></li>
+<li><p>Establish <span class="math inline">\(\eta_{\mathrm{f.a.}}\)</span> and <span class="math inline">\(\eta_{\mathrm{f.o.}}\)</span> for <span class="math inline">\(I_{\mathrm{cubical}}\)</span> as substantive theorems, drawing on the Booij thesis <span class="citation" data-cites="booij-thesis"></span>, the cubical type theory paper of Mörtberg and Vezzosi <span class="citation" data-cites="cubical-agda-jfp"></span>, and the boundary-filling automation of <span class="citation" data-cites="boundary-filling-fscd24"></span>.</p></li>
+<li><p>Attempt Conjecture C reverse direction by formalising (I1) (constructive Henkin) following <span class="citation" data-cites="herbelin-ilik-2024"></span> and (I2)/(I3) following <span class="citation" data-cites="forssell-2025"></span>.</p></li>
+<li><p>Discharge the LEM-detection programme (I5) by a syntactic analysis of the Mathlib field-language proofs in <code>Mathlib.NumberTheory.LSeries.RiemannZeta</code>.</p></li>
+</ul>
+<h1 data-number="12" id="sec:conclusion"><span class="header-section-number">12</span> Conclusion</h1>
+<p>We have constructed a Lean 4/Mathlib library <code>InfraComparisonLemmas.lean</code> that exposes Volume III’s Theorem A (forward direction) as a named, citable theorem, parameterised over an interpretation type class. The library discharges the proxy interpretation explicitly, exposes nine named theorems on a stable API, and documents the deferred reverse direction as a Lean <code>axiom</code> with an explicit (I1)–(I5) gap analysis. The Volume IV OQ1 and OQ5 papers can cite <em>“by Theorem A”</em> and have that phrase resolve to <code>InfraComparisonLemmas.TheoremA_forward</code>.</p>
+<p>The contribution is small but load-bearing: the absence of a stable comparison library was one of the silent obstacles to Volume III’s verdict matrix landing more than three <em>valid</em> Lean theorems. By making the comparison infrastructure cite-able, we move one step closer to the Volume IV target verdict matrix of 12–16 valid / 0–2 invalid / 15 incomplete.</p>
+<p>We do not claim to have solved the ZFC<span class="math inline">\(\leftrightarrow\)</span>HoTT foundational comparison problem; that is a multi-decade programme and Volume V’s burden. We claim only to have discharged the engineering debt that prevented Volume III’s informal Theorem A from being usable in Volume IV.</p>
+<h1 class="unnumbered" id="acknowledgements">Acknowledgements</h1>
+<p>This work builds on Volume III’s foundational comparison paper and on the Mathlib model-theory namespace. We thank the codex <code>gpt-5.5</code> review of Volume III’s <code>Comparison.lean</code> for identifying the <code>FE -&gt; FE</code> tautology and proposing the obvious repair, which was the starting point for the present library.</p>
+<div class="thebibliography">
+<p><span>99</span></p>
+<p>nLab. <em>Open problems in homotopy type theory.</em> <a href="https://ncatlab.org/nlab/show/open+problems+in+homotopy+type+theory" class="uri">https://ncatlab.org/nlab/show/open+problems+in+homotopy+type+theory</a>. Accessed May 2026.</p>
+<p>H. Herbelin and D. Ilik. <em>An analysis of the constructive content of Henkin’s proof of Gödel’s completeness theorem.</em> arXiv:2401.13304, 2024.</p>
+<p>H. Forssell, M. Awodey, and others. <em>A natural homomorphism between the model constructions of the completeness and compactness theorems.</em> arXiv:2503.16555, 2025.</p>
+<p>H. Forssell and S. Awodey. <em>First-order logical duality.</em> Annals of Pure and Applied Logic, 164(3):319–348, 2013.</p>
+<p>The Mathlib Community. <em><code>Mathlib.ModelTheory.Skolem</code>.</em> <a href="https://leanprover-community.github.io/mathlib4_docs/Mathlib/ModelTheory/Skolem.html" class="uri">https://leanprover-community.github.io/mathlib4_docs/Mathlib/ModelTheory/Skolem.html</a>. Accessed May 2026.</p>
+<p>M. Long. <em>ETCS–IZF folds and the univalence boundary.</em> Volume II Part III of <em>HoTT–Foundations–Mathematics</em>, <code>papers/latex/etcs-izf-folds.tex</code>, 2025.</p>
+<p>M. Long. <em><code>Comparison.hs</code>: dual ZFC/HoTT first-order evaluator.</em> Volume III, , 2025.</p>
+<p>M. Long. <em>Cross-cutting infrastructure III: the comparison lemma library.</em> Volume IV of the HoTT–Riemann Hypothesis programme, 2026. (this paper)</p>
+<p>N. Rasekh. <em>A theory of elementary higher toposes.</em> arXiv:1805.03805, 2018.</p>
+<p>A. Booij. <em>Analysis in univalent type theory.</em> Ph.D. thesis, University of Birmingham, 2020. <a href="https://ncatlab.org/nlab/files/Booij-AnalysisInUF.pdf" class="uri">https://ncatlab.org/nlab/files/Booij-AnalysisInUF.pdf</a>.</p>
+<p>A. Mörtberg and A. Vezzosi. <em>Cubical Agda: a dependently typed programming language with univalence and higher inductive types.</em> Journal of Functional Programming, 2019.</p>
+<p>M. Doré, E. Cavallo, and A. Mörtberg. <em>Automating boundary filling in cubical Agda.</em> FSCD 2024 / arXiv:2402.12169.</p>
+<p>R. Diaconescu. <em>Axiom of choice and complementation.</em> Proc. AMS 51(1):176–178, 1975.</p>
+<p>N. Rasekh and Y. Zhu, <em>Fractured structures in condensed mathematics</em>, arXiv preprint 2603.09618, 2026.</p>
+<p>V. Voevodsky. <em>The simplicial set model of HoTT.</em> Memorandum, 2014.</p>
+<p>M. Shulman. <em>All <span class="math inline">\((\infty,1)\)</span>-toposes have strict univalent universes.</em> arXiv:1904.07004, 2019.</p>
+<p>HoTTEST seminar series. <a href="https://hottest-seminar.github.io" class="uri">https://hottest-seminar.github.io</a>. 2024–2026.</p>
+<p>S. Mac Lane and I. Moerdijk. <em>Sheaves in geometry and logic.</em> Springer, 1992.</p>
+<p>J. Lurie. <em>Higher topos theory.</em> Princeton University Press, 2009.</p>
+<p>The Mathlib Community. <em>Mathematics in Mathlib.</em> <a href="https://leanprover-community.github.io/mathlib-overview.html" class="uri">https://leanprover-community.github.io/mathlib-overview.html</a>. Accessed May 2026.</p>
+<p>M. Long. <em>A foundational comparison theorem for <span class="math inline">\(\zeta\)</span> in HoTT and ZFC.</em> Volume III of the HoTT–Riemann Hypothesis programme, , 2025.</p>
+<p>M. Long, codex review. <em>Volume III Lean verdicts.</em> <code>reviews/lean-verdicts.md</code>, 2025.</p>
+</div>

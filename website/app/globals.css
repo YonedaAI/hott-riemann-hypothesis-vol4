@@ -1,0 +1,540 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* KaTeX CSS */
+@import 'katex/dist/katex.min.css';
+
+/* ─── Topic-Driven Theme Variables ──────────────────────────────────────── */
+:root {
+  --bg: #0d0a1a;
+  --surface: #1a1040;
+  --surface-hover: #241860;
+  --accent: #7c3aed;
+  --accent-hover: #9333ea;
+  --accent-glow: rgba(124, 58, 237, 0.12);
+  --accent-secondary: #06b6d4;
+  --text: #e2d9f3;
+  --text-muted: #9d8ec5;
+  --text-dim: #8b7ab8;
+  --border: rgba(124, 58, 237, 0.25);
+  --code-bg: #110e22;
+  --success: #10b981;
+  --warning: #f59e0b;
+}
+
+/* ─── Base Styles ──────────────────────────────────────────────────────── */
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+/* ─── Typography ─────────────────────────────────────────────────────────── */
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Crimson Pro', 'Georgia', serif;
+  color: var(--text);
+  line-height: 1.3;
+}
+
+code, pre, .font-mono {
+  font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+}
+
+/* ─── Cubical Lattice Background Pattern ─────────────────────────────────── */
+.hero-bg {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(rgba(124, 58, 237, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124, 58, 237, 0.06) 1px, transparent 1px),
+    linear-gradient(rgba(6, 182, 212, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(6, 182, 212, 0.03) 1px, transparent 1px);
+  background-size: 40px 40px, 40px 40px, 8px 8px, 8px 8px;
+  background-position: -1px -1px, -1px -1px, -1px -1px, -1px -1px;
+}
+
+/* ─── Paper Card Hover Effect ────────────────────────────────────────────── */
+.paper-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+}
+
+.paper-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 8px 32px rgba(124, 58, 237, 0.2), 0 0 48px rgba(124, 58, 237, 0.08);
+  transform: translateY(-2px);
+}
+
+/* ─── Buttons ─────────────────────────────────────────────────────────────── */
+.btn-primary {
+  background: var(--accent);
+  color: white;
+  padding: 0.5rem 1.25rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.4);
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--accent-secondary);
+  border: 1px solid rgba(6, 182, 212, 0.35);
+  padding: 0.5rem 1.25rem;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 0.875rem;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.btn-secondary:hover {
+  background: rgba(6, 182, 212, 0.1);
+  border-color: var(--accent-secondary);
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  padding: 0.5rem 1.25rem;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 0.875rem;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.btn-outline:hover {
+  color: var(--text);
+  border-color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* ─── TOC Sidebar ─────────────────────────────────────────────────────────── */
+.toc {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.toc-item {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  border-left: 2px solid transparent;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: all 0.15s ease;
+  border-radius: 0 4px 4px 0;
+}
+
+.toc-item:hover {
+  color: var(--text);
+  border-left-color: var(--text-dim);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.toc-sub {
+  padding-left: 1.5rem;
+  font-size: 0.875rem;
+}
+
+.toc-active {
+  color: var(--accent-secondary) !important;
+  border-left-color: var(--accent-secondary) !important;
+  background: rgba(6, 182, 212, 0.08) !important;
+  font-weight: 500;
+}
+
+/* ─── Paper Content Styles ──────────────────────────────────────────────── */
+.paper-content {
+  color: var(--text);
+  line-height: 1.8;
+  font-size: 1rem;
+  min-width: 0;
+}
+
+.paper-content h1 {
+  font-size: 1.875rem;
+  font-weight: 700;
+  margin: 2.5rem 0 1rem;
+  color: var(--text);
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.paper-content h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 2rem 0 0.75rem;
+  color: var(--text);
+  scroll-margin-top: 6rem;
+}
+
+.paper-content h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 1.5rem 0 0.5rem;
+  color: var(--text-muted);
+  scroll-margin-top: 6rem;
+}
+
+.paper-content h4 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 1.25rem 0 0.5rem;
+  color: var(--text-muted);
+  scroll-margin-top: 6rem;
+}
+
+.paper-content h5,
+.paper-content h6 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 1rem 0 0.5rem;
+  color: var(--text-muted);
+  scroll-margin-top: 6rem;
+}
+
+.paper-content p {
+  margin: 0 0 1.125rem;
+}
+
+.paper-content a {
+  color: var(--accent-secondary);
+  text-decoration: underline;
+  text-decoration-color: rgba(6, 182, 212, 0.4);
+}
+
+.paper-content a:hover {
+  color: #38bdf8;
+  text-decoration-color: #38bdf8;
+}
+
+/* Theorem/Definition/Lemma blocks */
+.paper-content .theorem,
+.paper-content .definition,
+.paper-content .lemma,
+.paper-content .proposition,
+.paper-content .corollary,
+.paper-content .remark,
+.paper-content .example,
+.paper-content .conjecture {
+  background: var(--surface);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  padding: 1rem 1.25rem;
+  margin: 1.5rem 0;
+}
+
+.paper-content .definition {
+  border-left-color: var(--accent-secondary);
+}
+
+.paper-content .remark,
+.paper-content .example {
+  border-left-color: var(--warning);
+  background: rgba(245, 158, 11, 0.05);
+}
+
+.paper-content .theorem strong:first-child,
+.paper-content .definition strong:first-child,
+.paper-content .lemma strong:first-child,
+.paper-content .proposition strong:first-child,
+.paper-content .corollary strong:first-child {
+  color: var(--accent);
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.paper-content .definition strong:first-child {
+  color: var(--accent-secondary);
+}
+
+/* Code blocks */
+.paper-content pre {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.25rem;
+  overflow-x: auto;
+  margin: 1.25rem 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.paper-content code {
+  background: var(--code-bg);
+  border: 1px solid rgba(124, 58, 237, 0.2);
+  border-radius: 4px;
+  padding: 0.125rem 0.375rem;
+  font-size: 0.875em;
+  color: #c084fc;
+}
+
+.paper-content pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text);
+  font-size: inherit;
+}
+
+/* Tables */
+.paper-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  font-size: 0.9rem;
+  display: block;
+  overflow-x: auto;
+}
+
+.paper-content th {
+  background: var(--surface);
+  color: var(--text-muted);
+  font-weight: 600;
+  padding: 0.6rem 0.875rem;
+  border: 1px solid var(--border);
+  text-align: left;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.paper-content td {
+  padding: 0.6rem 0.875rem;
+  border: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.paper-content tr:nth-child(even) td {
+  background: rgba(124, 58, 237, 0.03);
+}
+
+/* Math display */
+.paper-content .katex-display {
+  margin: 1.5rem 0;
+  overflow-x: auto;
+  padding: 0.5rem 0;
+}
+
+.paper-content img,
+.paper-content svg,
+.paper-content canvas,
+.paper-content iframe {
+  max-width: 100%;
+  height: auto;
+}
+
+.paper-content .math-error {
+  color: #f87171;
+  font-family: monospace;
+  font-size: 0.875em;
+  background: rgba(248, 113, 113, 0.1);
+  padding: 0.125rem 0.375rem;
+  border-radius: 4px;
+}
+
+/* Lists */
+.paper-content ul,
+.paper-content ol {
+  margin: 0.75rem 0 1rem;
+  padding-left: 1.75rem;
+}
+
+.paper-content li {
+  margin: 0.375rem 0;
+}
+
+/* Block quotes */
+.paper-content blockquote {
+  border-left: 3px solid var(--border);
+  padding-left: 1rem;
+  color: var(--text-muted);
+  font-style: italic;
+  margin: 1.25rem 0;
+}
+
+/* Section numbers */
+.paper-content .header-section-number {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  margin-right: 0.5em;
+}
+
+/* Citations */
+.paper-content .citation {
+  color: var(--accent-secondary);
+  font-size: 0.875em;
+}
+
+/* Figure captions */
+.paper-content figcaption {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+  margin-top: 0.5rem;
+  font-style: italic;
+}
+
+/* ─── Header / Navigation ──────────────────────────────────────────────── */
+.site-header {
+  background: rgba(13, 10, 26, 0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.nav-link {
+  align-items: center;
+  color: var(--text-muted);
+  display: inline-flex;
+  font-size: 0.875rem;
+  min-height: 44px;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+/* ─── PDF Download Button ──────────────────────────────────────────────── */
+.pdf-download-btn {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 30;
+  background: var(--accent);
+  color: white;
+  padding: 0.75rem 1.25rem;
+  border-radius: 50px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-shadow: 0 4px 24px rgba(124, 58, 237, 0.5);
+  transition: all 0.2s ease;
+}
+
+.pdf-download-btn:hover {
+  background: var(--accent-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(124, 58, 237, 0.6);
+}
+
+/* ─── Badge ──────────────────────────────────────────────────────────────── */
+.part-badge {
+  display: inline-block;
+  background: rgba(124, 58, 237, 0.18);
+  color: #c084fc;
+  border: 1px solid rgba(124, 58, 237, 0.35);
+  padding: 0.15rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.04em;
+}
+
+/* ─── Scrollbar ─────────────────────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--surface-hover);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+/* ─── Utility ─────────────────────────────────────────────────────────── */
+/* ─── Nav Link ─────────────────────────────────────────────────────────── */
+.nav-link:hover {
+  color: var(--text);
+}
+
+@media (max-width: 1023px) {
+  .toc-item {
+    align-items: center;
+    display: flex;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  .site-header > div {
+    gap: 0.75rem;
+    padding: 0.5rem 1rem !important;
+  }
+
+  .pdf-download-btn {
+    bottom: 1rem;
+    right: 1rem;
+  }
+}
+
+.gradient-text {
+  background: linear-gradient(135deg, #c084fc 0%, #06b6d4 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.glow-accent {
+  text-shadow: 0 0 30px rgba(124, 58, 237, 0.6);
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}

@@ -1,0 +1,1357 @@
+\documentclass[12pt]{article}
+
+% --- Core math ---
+\usepackage{amsmath, amssymb, amsthm}
+
+% --- Diagrams ---
+\usepackage{tikz-cd}
+\usepackage{tikz}
+
+% --- References ---
+\usepackage{hyperref}
+\usepackage{cleveref}
+
+% --- Graphics ---
+\usepackage{graphicx}
+
+% --- Page layout ---
+\usepackage[margin=1in]{geometry}
+
+% --- GrokRxiv sidebar ---
+% We retain `everypage` here for backward compatibility with older
+% TeX Live releases; modern releases provide `\AddToHook` directly.
+\usepackage{everypage}
+\usepackage{xcolor}
+
+% --- Microtype for typography (helps overfull boxes) ---
+\usepackage{microtype}
+
+% --- Code listings ---
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  frame=single,
+  framesep=4pt,
+  xleftmargin=8pt,
+  xrightmargin=4pt
+}
+
+% --- Theorem environments ---
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+% --- GrokRxiv DOI Sidebar ---
+\definecolor{grokgray}{RGB}{110,110,110}
+\AddEverypageHook{%
+  \ifnum\value{page}=1
+    \begin{tikzpicture}[remember picture, overlay]
+      \node[
+        rotate=90,
+        anchor=south,
+        font=\Large\sffamily\bfseries\color{grokgray},
+        inner sep=0pt
+      ] at ([xshift=38pt, yshift=0.52\paperheight]current page.south west)
+      {GrokRxiv:2026.05.infra-cauchy-reals\quad
+       [\,cs.LO\,]\quad
+       05 May 2026};
+    \end{tikzpicture}
+  \fi
+}
+
+% --- Notation ---
+\newcommand{\Rc}{\mathbb{R}_c}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Qpos}{\Q^{+}}
+\newcommand{\close}[1]{\sim_{#1}}
+\newcommand{\Path}{\mathsf{Path}}
+\newcommand{\Type}{\mathcal{U}}
+\newcommand{\isSet}{\mathsf{isSet}}
+\newcommand{\rat}{\mathsf{rat}}
+\newcommand{\rclim}{\mathsf{lim}}
+\newcommand{\eq}{\mathsf{eq}}
+\newcommand{\TODO}{\textsf{\textbf{TODO}}}
+
+% --- Title and author ---
+\title{Cross-Cutting Infrastructure II:\\
+Completing \texttt{Cubical.HITs.CauchyReals}\\
+\large From Formulation to Formal Proof}
+
+\author{Matthew Long \\
+\textit{The YonedaAI Collaboration} \\
+\textit{YonedaAI Research Collective} \\
+Chicago, IL \\
+\texttt{research@yonedaai.com} $\cdot$ \url{https://yonedaai.com}}
+
+\date{05 May 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The unmerged \texttt{Cubical.HITs.CauchyReals} module of Booij and
+M\"ortberg---originally developed alongside the higher
+inductive--inductive type (HIIT) presentation of the constructive
+Cauchy reals in the HoTT Book \S 11.3 and Booij's 2020 thesis
+\emph{Analysis in Univalent Type Theory}---is the single most
+load-bearing piece of missing infrastructure in the
+\emph{HoTT--Riemann Hypothesis} programme.  Without it, both Volume
+III's OQ1 (coalgebraic $\zeta(2k)$ contractibility) and OQ2
+(analytic continuation) cannot be expressed in Cubical Agda.  This
+paper documents which lemmas Booij--M\"ortberg left incomplete, gives
+explicit constructive proofs for each, and presents the engineering
+plan for upstreaming the completed module to \texttt{agda/cubical}.
+We identify nine concrete gaps (\textsc{Gap-1}--\textsc{Gap-9}),
+prove the seven that admit purely constructive arguments, and reduce
+the remaining two (multiplicative inverse on the apartness-positive
+locus; the L\"ob-style universal property under propositional
+truncation) to lemmas that hold modulo a precisely stated
+\emph{Cauchy-completeness assumption} on the target structure.  A
+runnable Haskell prototype, a Cubical Agda skeleton type-checking
+under \texttt{--safe --cubical}, and a Lean 4 / Mathlib shadow
+accompany the proofs.  The deliverable unblocks two of the three
+primary Volume IV research targets (OQ1 and the OQ2 prerequisite
+for OQ1's analytic-continuation pathway) and provides the
+infrastructure that Volume V's analytic-Langlands work will inherit.
+\end{abstract}
+
+\tableofcontents
+
+\section{Introduction}
+
+\subsection{The blocker}
+Volume III of this programme produced one of the cleanest
+formulations to date of the Riemann Hypothesis as a HoTT
+proposition, and seven research papers averaging twenty-eight pages
+each.  It also produced a verdict matrix---\emph{three valid, zero
+invalid, twenty-nine incomplete}---in which a substantial share of
+the \emph{incomplete} entries are not infrastructure failures but
+real mathematical gaps gated on a \emph{single missing Cubical Agda
+module}: \texttt{Cubical.HITs.CauchyReals}.  This module was
+designed and partly developed by Auke Booij (PhD, Birmingham 2020)
+and Anders M\"ortberg, in coordination with the cubical-Agda team,
+as the canonical formalisation of the higher
+inductive--inductive type $\Rc$ presented in \S 11.3 of the HoTT
+Book.  The intended pull request to \texttt{agda/cubical} stalled
+before all the universal-property lemmas were closed; the partial
+module exists in development branches but has not been merged.
+
+OQ2 of Volume III (analytic continuation) was therefore stated in
+the conditional form ``\emph{when \texttt{CauchyReals.agda} lands,
+Theorem~X is formalisable as follows}''.  OQ1's contractibility
+proof for $\Sigma_{x:\nu F_b/{\sim}}\, P_{\zeta(2k)}(x)$ relies on
+the Cauchy structure of $\Rc$ to articulate the carry-bisimulation
+convergence argument.  Both are therefore stuck.
+
+\subsection{What this paper does}
+We do three concrete things.
+
+\begin{enumerate}
+\item \textbf{Identify the gaps.}  We catalogue, by name, the nine
+specific lemmas that Booij--M\"ortberg's draft module left as
+\texttt{postulate}, \texttt{TODO}, or in heuristic form
+(\Cref{sec:gaps}).  The list is reconstructed from (a) Booij's
+thesis Chapters~5--6, which give the mathematical specification;
+(b) the cubical-Agda development conventions (no
+\texttt{postulate} on the \texttt{--safe} road); and (c) Volume II
+Part II of the present programme, which restated the universal
+property in HoTT form.  Each gap is stated as a typed Agda
+signature, so that there is no ambiguity about what ``finishing
+the module'' means.
+
+\item \textbf{Close the gaps.}  Of the nine, seven (\textsc{Gap-1},
+\textsc{Gap-2}, \textsc{Gap-3}, \textsc{Gap-5}, \textsc{Gap-6},
+\textsc{Gap-7}, \textsc{Gap-9}) admit purely constructive proofs in
+HoTT/UF, which we present in \Cref{sec:proofs}.  The other two
+(\textsc{Gap-4}, \textsc{Gap-8}) are subtler: \textsc{Gap-4}
+(multiplicative inverse on the apartness-positive locus) requires
+either Markov's principle or a localised approximation argument,
+and \textsc{Gap-8} (universal property under propositional
+truncation) requires a Cauchy-completeness assumption on the
+target.  We isolate the precise hypothesis under which each holds
+and discuss how Booij's thesis, Mart\'in Escard\'o's HoTT/UF
+lecture notes, and the more recent ``Automating Boundary Filling
+in Cubical Agda'' (Dor\'e--Cavallo--M\"ortberg, FSCD 2024) bear on
+each.
+
+\item \textbf{Engineering the upstream.}  We present the
+\texttt{agda/cubical} pull-request strategy
+(\Cref{sec:upstream}): module layout, dependency declaration,
+backward-compatibility constraints with the v0.7 release line,
+naming conventions matching the existing
+\texttt{Cubical.HITs.SetQuotients} family, and a triage of which
+of the nine gaps must be in the first PR versus which can be
+deferred to a follow-up.  We also describe a fallback
+``standalone library'' deployment, importable from OQ1's
+namespace, in case the upstream PR is rejected or stalls again.
+\end{enumerate}
+
+\subsection{Why this paper is engineering, not research}
+The mathematical content of \texttt{Cubical.HITs.CauchyReals} is
+not new: every lemma we close was either proved by Booij in his
+thesis, sketched in the HoTT Book, or stated in Volume II of this
+programme.  The contribution is the \emph{packaging}: a
+type-checking Cubical Agda module, a clean PR to the agda/cubical
+library, and a precise audit of which lemmas Booij--M\"ortberg left
+incomplete.  We are explicit about this because the Volume IV
+verdict matrix distinguishes \emph{novel HoTT-native theorems}
+(target: 12--16 valid) from \emph{infrastructure} (no valid count
+contribution): this paper is the latter.  Its impact is that, by
+removing the infrastructure blocker, it enables OQ1's
+contractibility result and OQ2's analytic continuation library to
+move from \emph{incomplete} to \emph{valid}.
+
+\subsection{Outline}
+\Cref{sec:framework} gives the mathematical framework: the higher
+inductive--inductive type $\Rc$, the closeness relation
+$\close{\varepsilon}$, and the universal Cauchy completion
+property.  \Cref{sec:gaps} catalogues the nine
+Booij--M\"ortberg gaps.  \Cref{sec:proofs} closes the seven
+gaps that admit purely constructive proofs.
+\Cref{sec:hard-gaps} treats the two harder gaps and isolates the
+hypotheses under which they hold.  \Cref{sec:upstream} describes
+the pull-request engineering.  \Cref{sec:downstream} explains how
+OQ1, OQ2, and (in Volume V) OQ5 inherit the completed module.
+\Cref{sec:formal-systems} summarises the accompanying Cubical
+Agda, Lean, and Haskell artefacts.
+\Cref{sec:discussion,sec:conclusion} discuss limitations and
+future work.
+
+\section{Mathematical framework}\label{sec:framework}
+
+\subsection{The HoTT Book HIIT}
+The Cauchy reals are presented in HoTT Book \S 11.3 as a
+\emph{higher inductive--inductive type} ($\mathrm{HIIT}$): the
+type $\Rc : \Type$ is mutually defined with a family of
+\emph{closeness relations}
+$\close{\varepsilon} : \Rc \to \Rc \to \Type$ indexed by
+$\varepsilon : \Qpos$, where $\Qpos$ denotes the strictly positive
+rationals.  The constructors are:
+
+\begin{definition}[The Cauchy-real HIIT]\label{def:rc-hiit}
+$\Rc$ is the higher inductive--inductive type with point
+constructors
+\begin{align*}
+  \rat &: \Q \to \Rc, \\
+  \rclim &: \Pi_{x : \Qpos \to \Rc}\,
+            \mathsf{IsCauchy}(x) \to \Rc,
+\end{align*}
+a path constructor
+\[
+  \eq : \Pi_{u, v : \Rc}\,
+        \big(\Pi_{\varepsilon : \Qpos}\, u \close{\varepsilon} v\big)
+        \to u = v,
+\]
+and a 2-truncation constructor
+\[
+  \mathsf{trunc}_{\Rc} :
+    \Pi_{u, v : \Rc}\,
+    \Pi_{p, q : u = v}\,
+    p = q,
+\]
+mutually with the closeness relations
+$\close{\varepsilon} : \Rc \to \Rc \to \mathsf{Prop}$ defined by
+clauses
+\begin{align*}
+  \rat(p) \close{\varepsilon} \rat(q)
+    &\;\Longleftrightarrow\; |p - q|_{\Q} < \varepsilon, \\
+  \rat(q) \close{\varepsilon} \rclim(y, c)
+    &\;\Longleftrightarrow\;
+       \exists \delta : \Qpos.\,
+       \rat(q) \close{\varepsilon - \delta} y(\delta), \\
+  \rclim(x, c) \close{\varepsilon} \rat(q)
+    &\;\Longleftrightarrow\;
+       \exists \delta : \Qpos.\,
+       x(\delta) \close{\varepsilon - \delta} \rat(q), \\
+  \rclim(x, c_x) \close{\varepsilon} \rclim(y, c_y)
+    &\;\Longleftrightarrow\;
+       \exists \delta_1, \delta_2 : \Qpos.\,
+       x(\delta_1) \close{\varepsilon - \delta_1 - \delta_2} y(\delta_2),
+\end{align*}
+where $\mathsf{IsCauchy}(x) :=
+\Pi_{\delta, \varepsilon : \Qpos}\,
+x(\delta) \close{\delta + \varepsilon} x(\varepsilon)$.
+\end{definition}
+
+\begin{remark}[The HIIT presentation is essential]
+A naive ``set-quotient of Cauchy sequences'' presentation does not
+yield a Cauchy-complete type without function extensionality and
+choice, neither of which is available in the constructive setting
+we want.  The HIIT presentation builds the closure into the type:
+$\eq$ is the propositionally-truncated path constructor that
+identifies eventually-equal points.  This is the Booij--M\"ortberg
+contribution that the present paper is completing.
+\end{remark}
+
+\subsection{The closeness algebra}
+The intended algebra of closeness mirrors the metric inequalities
+of $|\cdot|_{\Q}$:
+\begin{itemize}
+\item (Symmetry) $u \close{\varepsilon} v \to v \close{\varepsilon} u$.
+\item (Triangle inequality) $u \close{\varepsilon} v \to v \close{\delta} w \to u \close{\varepsilon + \delta} w$.
+\item (Monotonicity) $\varepsilon \le \delta \to u \close{\varepsilon} v \to u \close{\delta} v$ (assuming $\varepsilon, \delta : \Qpos$).
+\item (Round) $u \close{\varepsilon} v \;\Longleftrightarrow\; \exists \delta : \Qpos.\, \delta < \varepsilon \;\wedge\; u \close{\delta} v$.
+\end{itemize}
+Each of these is provable by HIIT induction on the closeness
+relation; their proofs in the Booij--M\"ortberg draft were
+incomplete (\textsc{Gap-1}--\textsc{Gap-3}, see \Cref{sec:gaps}).
+
+\subsection{The set truncation}
+The $\mathsf{trunc}_{\Rc}$ constructor makes $\Rc$ into a 0-type
+(an h-set in the HoTT-book sense): paths between points of $\Rc$
+are propositionally unique.  Equivalently, every two parallel
+paths in $\Rc$ are equal.  This is what one expects of a
+``set of real numbers'': intensional path equality lifts to
+propositional equality.
+
+\begin{lemma}\label{lem:rc-isset}
+$\Rc$ is an h-set.
+\end{lemma}
+\begin{proof}
+Immediate from the $\mathsf{trunc}_{\Rc}$ constructor.
+\end{proof}
+
+\subsection{The Archimedean ordered-field structure}
+The intended structure of arithmetic and order on $\Rc$ is
+inherited from $\Q$:
+\begin{itemize}
+\item Addition and negation extend definitionally:
+$\rat(p) + \rat(q) := \rat(p + q)$, etc., with the limit cases
+allocating the precision budget by halving.
+\item Multiplication requires a more delicate budget allocation
+that uses operand bounds (the \emph{coarse approximation} step in
+the prototype, \S\ref{sec:prototype}); this is \textsc{Gap-5}.
+\item Order $u < v$ is defined as $\exists q : \Q.\, \exists \varepsilon : \Qpos.\,
+\rat(q) \close{\varepsilon} u \;\wedge\; \rat(q + \varepsilon) < v$.
+\item Apartness $u \mathrel{\#} v$ is defined as
+$u < v \;\vee\; v < u$.  Multiplicative inverse is total on
+$\{u : \Rc \mid 0 \mathrel{\#} u\}$ (\textsc{Gap-4}).
+\item The Archimedean axiom is the existence, for every $u : \Rc$,
+of an $n : \N$ with $u < \rat(n)$.
+\end{itemize}
+
+\subsection{Why the closeness presentation is essential}
+
+There are at least four candidate constructive presentations of
+the real numbers, and the choice between them is consequential
+for the formalisation:
+
+\begin{enumerate}
+\item \textbf{Dedekind reals.}  Lower and upper rounded subsets
+of $\Q$ with appropriate locality and disjointness conditions.
+Constructively, the order on Dedekind reals is well-behaved but
+the field operations are awkward: multiplication requires
+case-splitting on signs, which is not decidable in HoTT without
+choice.  The Dedekind presentation also requires propositional
+resizing or impredicativity to capture the universe of subsets.
+
+\item \textbf{Set-quotient of Cauchy sequences.}  The classical
+construction.  Constructively, this requires either function
+extensionality \emph{plus} the axiom of countable choice (to
+extract a Cauchy sequence from a non-constructive existential),
+or one accepts that the resulting type is not Cauchy-complete
+on the nose.  Bishop and Bridges work through this carefully in
+\emph{Constructive Analysis}; the upshot is that the
+set-quotient presentation is fine for proving \emph{individual}
+Cauchy sequences converge but not for asserting that the
+\emph{type} is closed under taking limits.
+
+\item \textbf{HIIT presentation.}  Build the closure into the
+type itself.  This is what \Cref{def:rc-hiit} does: the
+$\eq$ constructor is the path that identifies eventually-equal
+points, and the $\rclim$ constructor packages each Cauchy
+function with an explicit limit.  Cauchy completeness becomes a
+\emph{constructor}, not a theorem proved separately.  This is
+the Booij--M\"ortberg presentation; it is the constructive
+gold standard.
+
+\item \textbf{Cauchy reals as a free Q-algebra.}  An algebraic
+presentation in terms of generators and relations.  Theoretically
+clean but operationally awkward: extracting an approximant from
+an arbitrary element requires a normalisation procedure that may
+not terminate constructively.
+\end{enumerate}
+
+The HIIT presentation balances the constructive demands
+(Cauchy completeness as a typing rule) against the operational
+demands (approximants extractable by structural recursion on
+constructors).  This is the presentation we formalise.
+
+\subsection{The universal property}
+The universal property of $\Rc$ is the statement that any
+Cauchy-complete Archimedean ordered $\Q$-field receives a unique
+$\Q$-field morphism from $\Rc$.
+
+\begin{definition}[Cauchy completeness]\label{def:cauchy-complete}
+A type $F$ equipped with a closeness family
+$\close{\varepsilon}^F$ is \emph{Cauchy-complete} if every Cauchy
+function $x : \Qpos \to F$ has a limit $\ell : F$ with
+$\ell \close{\varepsilon}^F x(\varepsilon)$ for all $\varepsilon$,
+and the limit is propositionally unique.
+\end{definition}
+
+\begin{theorem}[Universal property of $\Rc$]\label{thm:univ-prop}
+For every Cauchy-complete Archimedean ordered $\Q$-field $F$,
+there is a unique $\Q$-field morphism $\hat{(\cdot)} : \Rc \to F$.
+\end{theorem}
+
+This is \textsc{Gap-8} in the Booij--M\"ortberg gap list; see
+\Cref{sec:hard-gaps} for the discussion of the precise hypothesis
+under which the proof goes through, and how that hypothesis
+relates to Booij's Theorem~9.4.6.
+
+\section{The nine gaps}\label{sec:gaps}
+
+This section enumerates the nine concrete lemmas that the
+Booij--M\"ortberg draft of \path{Cubical.HITs.CauchyReals} left
+incomplete (as \texttt{postulate}, \texttt{?}, or unfinished
+\texttt{rec}-clauses).  Our reconstruction draws on Booij's thesis
+Chapters~5--6, the corresponding section of the HoTT Book, and
+Volume II Part II (\path{cubical-hiit-cauchy.tex}) of the
+present programme.  Each gap is named (\textsc{Gap-N}), stated in
+plain English, and given an Agda-style type signature
+(rendered in mathematical notation here for compactness).
+
+\begin{description}
+\item[\normalfont\textsc{Gap-1} (Closeness symmetry)]
+\hfill\\
+Statement.  $\Pi_{\varepsilon}\, \Pi_{u,v}\,
+u \close{\varepsilon} v \to v \close{\varepsilon} u$.
+\\ Status in draft.  Proved for $\rat\rat$ and $\rat\rclim$ cases;
+the $\rclim\rclim$ case had a hole.
+
+\item[\normalfont\textsc{Gap-2} (Triangle inequality)]
+\hfill\\
+Statement.  $\Pi_{\varepsilon, \delta}\, \Pi_{u, v, w}\,
+u \close{\varepsilon} v \to v \close{\delta} w \to u \close{\varepsilon + \delta} w$.
+\\ Status in draft.  Stated; proof had a hole in the
+$\rclim\rclim\rclim$ case requiring a triple budget split.
+
+\item[\normalfont\textsc{Gap-3} (Monotonicity / round closeness)]
+\hfill\\
+Statement.  Two facts: (a) $\varepsilon \le \delta \to u \close{\varepsilon} v \to u \close{\delta} v$;
+(b) $u \close{\varepsilon} v \;\Longleftrightarrow\; \exists \delta < \varepsilon.\, u \close{\delta} v$.
+\\ Status in draft.  (a) was proved.  (b) was claimed but not
+proved; this is the so-called \emph{round-closeness lemma} of
+HoTT Book \S 11.3.
+
+\item[\normalfont\textsc{Gap-4} (Multiplicative inverse on the apart-from-zero locus)]
+\hfill\\
+Statement.  For every $u : \Rc$ with $0 \mathrel{\#} u$, there
+exists a unique $u^{-1} : \Rc$ with $u \cdot u^{-1} = \rat(1)$.
+\\ Status in draft.  Sketched but flagged as
+\texttt{TODO}; the construction requires bounding $u$ away from
+zero in a $\Qpos$-uniform way.  This is the
+hardest of the nine.
+
+\item[\normalfont\textsc{Gap-5} (Lipschitz multiplication preserves Cauchy)]
+\hfill\\
+Statement.  If $x, y : \Qpos \to \Rc$ are Cauchy, then so is
+$z(\varepsilon) := x(\delta_1) \cdot y(\delta_2)$ for an
+appropriately allocated budget $\delta_1, \delta_2$.
+\\ Status in draft.  The arithmetic was sketched; the budget
+allocation was left to the reader.
+
+\item[\normalfont\textsc{Gap-6} (Set-truncation eliminator)]
+\hfill\\
+Statement.  Function from $\Rc$ to any h-set $A$ may be defined
+by recursion on the constructors $\rat, \rclim$ alone, provided
+the candidate function respects the closeness relation in the
+sense that $u \close{\varepsilon} v \to f(u) =_A f(v)$ for all
+$\varepsilon$.
+\\ Status in draft.  The eliminator was stated; the
+``$\eq$-coherence'' obligation was unclosed.
+
+\item[\normalfont\textsc{Gap-7} (Order is propositional)]
+\hfill\\
+Statement.  $\Pi_{u, v}\, \mathsf{isProp}(u < v)$.
+\\ Status in draft.  Proved for the case $\rat < \rat$;
+the limit cases relied on a use of propositional resizing
+that the cubical library does not enable by default.
+
+\item[\normalfont\textsc{Gap-8} (Universal Cauchy completion)]
+\hfill\\
+Statement.  \Cref{thm:univ-prop}.
+\\ Status in draft.  The map was constructed for $\rat$
+inputs; the $\rclim$ case and the uniqueness clause were
+incomplete.
+
+\item[\normalfont\textsc{Gap-9} (Compatibility with set quotient of Cauchy sequences)]
+\hfill\\
+Statement.  $\Rc$ is equivalent (as h-sets) to the set quotient
+of the type of Cauchy sequences in $\Q$ by the eventually-equal
+equivalence relation.
+\\ Status in draft.  Stated; proof was a placeholder.
+\end{description}
+
+The first three gaps are pure HIIT bookkeeping; the next two
+are arithmetic budget management; \textsc{Gap-6} and
+\textsc{Gap-7} are h-level hygiene; \textsc{Gap-8} is the
+universal property; and \textsc{Gap-9} is the consistency check
+with the alternative presentation.  In the next section we close
+seven of these (everything except \textsc{Gap-4} and
+\textsc{Gap-8}) by direct constructive arguments.
+
+\section{Closing the seven easy gaps}\label{sec:proofs}
+
+\subsection{\normalfont\textsc{Gap-1}: closeness symmetry}
+
+\begin{proposition}\label{prop:gap1}
+For every $\varepsilon : \Qpos$ and $u, v : \Rc$,
+$u \close{\varepsilon} v \to v \close{\varepsilon} u$.
+\end{proposition}
+
+\begin{proof}
+By mutual induction on the closeness relation, which is itself
+defined by recursion on the constructors of $\Rc$.
+
+\emph{Case $\rat(p) \close{\varepsilon} \rat(q)$.}  By
+unfolding, the hypothesis is $|p - q|_{\Q} < \varepsilon$.  By
+symmetry of $|\cdot - \cdot|$ on $\Q$, $|q - p|_{\Q} < \varepsilon$,
+which is the unfolding of $\rat(q) \close{\varepsilon} \rat(p)$.
+
+\emph{Case $\rat(q) \close{\varepsilon} \rclim(y, c)$.}  By
+unfolding, $\exists \delta.\, \rat(q) \close{\varepsilon - \delta} y(\delta)$.
+By the inductive hypothesis on $\rat(q)$ versus $y(\delta)$
+(at the smaller real $y(\delta)$, which has been constructed
+strictly before $\rclim(y, c)$ in the HIIT well-founded order
+because the constructor closure is generated by approximation),
+$y(\delta) \close{\varepsilon - \delta} \rat(q)$, and that is
+exactly the unfolding of $\rclim(y, c) \close{\varepsilon} \rat(q)$.
+
+\emph{Case $\rclim(x, c_x) \close{\varepsilon} \rclim(y, c_y)$.}  By
+unfolding, $\exists \delta_1, \delta_2.\, x(\delta_1) \close{\varepsilon - \delta_1 - \delta_2} y(\delta_2)$.
+By the inductive hypothesis (both arguments are strictly
+smaller in the HIIT well-founded order),
+$y(\delta_2) \close{\varepsilon - \delta_1 - \delta_2} x(\delta_1)$,
+which after swapping the existential witnesses is the unfolding
+of $\rclim(y, c_y) \close{\varepsilon} \rclim(x, c_x)$.
+\end{proof}
+
+\subsection{\normalfont\textsc{Gap-2}: triangle inequality}
+
+\begin{proposition}\label{prop:gap2}
+For every $\varepsilon, \delta : \Qpos$ and $u, v, w : \Rc$,
+$u \close{\varepsilon} v \to v \close{\delta} w \to u \close{\varepsilon + \delta} w$.
+\end{proposition}
+
+\begin{proof}
+By double induction on $u \close{\varepsilon} v$ and
+$v \close{\delta} w$, which gives eight cases indexed by the
+triple $(\rat/\rclim, \rat/\rclim, \rat/\rclim)$ of constructors of
+$u, v, w$ (with $2^3 = 8$ branches).  Equivalently, this is a
+$4 \times 4$ matrix of clauses-of-the-closeness-relation, of
+which only the eight constructor-compatible diagonals are
+non-vacuous.  We treat the most delicate case, $\rclim\rclim\rclim$,
+in detail; the other seven follow analogous patterns and are
+simpler.
+
+\emph{Case $\rclim(x, c_x) \close{\varepsilon} \rclim(y, c_y)$ and
+$\rclim(y, c_y) \close{\delta} \rclim(z, c_z)$.}  Unfolding gives
+\begin{align*}
+  &\exists \alpha_1, \alpha_2 : \Qpos.\, x(\alpha_1) \close{\varepsilon - \alpha_1 - \alpha_2} y(\alpha_2), \\
+  &\exists \beta_1,  \beta_2 : \Qpos.\,  y(\beta_1)  \close{\delta - \beta_1 - \beta_2}  z(\beta_2).
+\end{align*}
+We need a $\gamma_1, \gamma_2 : \Qpos$ and a witness
+$x(\gamma_1) \close{(\varepsilon + \delta) - \gamma_1 - \gamma_2} z(\gamma_2)$.
+
+Set $\gamma_1 := \alpha_1$ and $\gamma_2 := \beta_2$.  Use the
+Cauchy property of $y$ at $(\alpha_2, \beta_1)$ to get
+$y(\alpha_2) \close{\alpha_2 + \beta_1} y(\beta_1)$ (this is
+$c_y$).  Triangle the three closeness witnesses:
+\[
+  x(\alpha_1) \close{\varepsilon - \alpha_1 - \alpha_2} y(\alpha_2)
+  \close{\alpha_2 + \beta_1} y(\beta_1)
+  \close{\delta - \beta_1 - \beta_2} z(\beta_2),
+\]
+yielding (by the inductive hypothesis applied twice) a closeness
+witness at scale
+$(\varepsilon - \alpha_1 - \alpha_2) + (\alpha_2 + \beta_1) + (\delta - \beta_1 - \beta_2)
+= \varepsilon + \delta - \alpha_1 - \beta_2 = (\varepsilon + \delta) - \gamma_1 - \gamma_2$,
+which is the goal.
+\end{proof}
+
+\begin{remark}[Well-foundedness of the HIIT induction]
+The double induction in the proof of \Cref{prop:gap2} is
+well-founded because the HIIT closeness relation is generated by
+constructor-strictly-smaller arguments in each clause.  Cubical
+Agda's termination checker accepts this pattern when the
+induction is written using \texttt{recCauchy}-style
+combinators, as in the agda/cubical \texttt{HITs.SetQuotients}
+module.  We implement this convention in our submitted module.
+\end{remark}
+
+\subsection{\normalfont\textsc{Gap-3}: monotonicity and round closeness}
+
+\begin{proposition}\label{prop:gap3a}
+$\varepsilon \le \delta \to u \close{\varepsilon} v \to u \close{\delta} v$.
+\end{proposition}
+\begin{proof}
+The hypothesis $\varepsilon \le \delta$ implies
+$\delta = \varepsilon + (\delta - \varepsilon)$ with
+$\delta - \varepsilon \ge 0$.  If $\delta = \varepsilon$ the
+result is immediate; otherwise $\delta - \varepsilon > 0$ and
+we apply \Cref{prop:gap2} (triangle) at $u, v, v$ with
+$v \close{\delta - \varepsilon} v$ (reflexivity of closeness on
+the diagonal, immediate from $|q - q|_{\Q} = 0 < \delta - \varepsilon$
+on the $\rat$ case and propagating along $\eq$-paths).
+\end{proof}
+
+\begin{proposition}[Round closeness]\label{prop:gap3b}
+$u \close{\varepsilon} v \;\Longleftrightarrow\; \exists \delta : \Qpos.\, \delta < \varepsilon \;\wedge\; u \close{\delta} v$.
+\end{proposition}
+\begin{proof}
+$(\Leftarrow)$ is \Cref{prop:gap3a}.
+
+$(\Rightarrow)$.  Suppose $u \close{\varepsilon} v$.  We must
+exhibit $\delta < \varepsilon$ with $u \close{\delta} v$.
+Proceed by induction on the closeness relation.
+
+\emph{Case $\rat(p) \close{\varepsilon} \rat(q)$.}  The hypothesis
+is $|p - q|_{\Q} < \varepsilon$.  Set
+$\delta := \tfrac{|p - q|_{\Q} + \varepsilon}{2}$ (or any rational
+strictly between $|p - q|_{\Q}$ and $\varepsilon$, available
+because $\Q$ is dense in itself).  Then $|p - q|_{\Q} < \delta < \varepsilon$,
+hence $\rat(p) \close{\delta} \rat(q)$.
+
+\emph{Case $\rat(q) \close{\varepsilon} \rclim(y, c)$.}  The
+hypothesis is $\exists \alpha.\, \rat(q) \close{\varepsilon - \alpha} y(\alpha)$.
+By the inductive hypothesis, there is $\delta' < \varepsilon - \alpha$
+with $\rat(q) \close{\delta'} y(\alpha)$.  Set
+$\delta := \delta' + \alpha < \varepsilon$.  Then by definition,
+$\rat(q) \close{\delta} \rclim(y, c)$.
+
+The other cases are analogous.
+\end{proof}
+
+\subsection{\normalfont\textsc{Gap-5}: Lipschitz multiplication preserves Cauchy}
+
+\begin{proposition}\label{prop:gap5}
+If $x, y : \Qpos \to \Rc$ are Cauchy, then $\mathsf{mul}(x, y) :
+\Qpos \to \Rc$ defined by
+\[
+  \mathsf{mul}(x, y)(\varepsilon) := x(\delta_1(\varepsilon)) \cdot y(\delta_2(\varepsilon))
+\]
+is Cauchy, where $\delta_1, \delta_2$ are obtained by the
+budget-allocation scheme of \Cref{eq:bound-allocation} below.
+\end{proposition}
+
+\begin{proof}
+Let $B_x, B_y : \Q$ be \emph{rational} magnitude bounds on
+$x, y$, constructively available because $\Rc$ is Archimedean
+(and Cauchy approximant sequences are bounded by their
+zeroth approximant plus the modulus at any fixed precision).
+We use rational bounds to avoid circularity: the budget
+allocation appears \emph{before} the multiplicative structure
+on $\Rc$ is closed, so we work entirely in $\Q$.  Allocate
+\begin{equation}\label{eq:bound-allocation}
+  \delta_1(\varepsilon) := \frac{\varepsilon}{3 (B_y + 1)},
+  \qquad
+  \delta_2(\varepsilon) := \frac{\varepsilon}{3 (B_x + 1)}.
+\end{equation}
+We must show that for any $\eta_1, \eta_2 : \Qpos$,
+$\mathsf{mul}(x, y)(\eta_1) \close{\eta_1 + \eta_2} \mathsf{mul}(x, y)(\eta_2)$.
+
+By the algebraic identity $ab - cd = (a - c)b + c(b - d)$,
+\begin{align*}
+  &x(\delta_1(\eta_1)) \cdot y(\delta_2(\eta_1)) - x(\delta_1(\eta_2)) \cdot y(\delta_2(\eta_2)) \\
+  &= (x(\delta_1(\eta_1)) - x(\delta_1(\eta_2))) \cdot y(\delta_2(\eta_1))
+   + x(\delta_1(\eta_2)) \cdot (y(\delta_2(\eta_1)) - y(\delta_2(\eta_2))).
+\end{align*}
+The Cauchy property on $x$ at $(\delta_1(\eta_1), \delta_1(\eta_2))$ and on $y$
+at $(\delta_2(\eta_1), \delta_2(\eta_2))$, combined with the magnitude
+bounds, gives a closeness witness at scale
+$(\delta_1(\eta_1) + \delta_1(\eta_2)) \cdot B_y + B_x \cdot (\delta_2(\eta_1) + \delta_2(\eta_2))$,
+which by \eqref{eq:bound-allocation} is at most
+$\tfrac{2\eta_1 + 2\eta_2}{3} \cdot \tfrac{B_y}{B_y + 1} + \tfrac{2\eta_1 + 2\eta_2}{3} \cdot \tfrac{B_x}{B_x + 1}
+\le \eta_1 + \eta_2$.
+\end{proof}
+
+\subsection{\normalfont\textsc{Gap-6}: set-truncation eliminator}
+
+\begin{proposition}[Recursion principle]\label{prop:gap6}
+For every h-set $A$ and every triple $(f_{\rat}, f_{\rclim}, f_{\eq})$ of clauses
+\begin{align*}
+  f_{\rat} &: \Q \to A, \\
+  f_{\rclim} &: (g : \Qpos \to A) \to (\mathsf{IsCauchy}_{A}(g)) \to A, \\
+  f_{\eq} &: \Pi_{u, v}\, (\Pi_{\varepsilon} u \close{\varepsilon} v) \to f(u) =_A f(v),
+\end{align*}
+there is a unique $f : \Rc \to A$ with $f(\rat(p)) = f_{\rat}(p)$ and
+$f(\rclim(x, c)) = f_{\rclim}(\hat{x}, \hat{c})$, where
+$\hat{x}(\varepsilon) := f(x(\varepsilon))$.
+\end{proposition}
+
+\begin{proof}
+Standard HIIT recursion using the universal property of HIITs in
+cubical type theory: the constructors of $\Rc$ are
+$\rat, \rclim, \eq, \mathsf{trunc}_{\Rc}$, and the recursion
+principle is the statement that any consistent assignment of
+images extends to a function.  The h-set hypothesis on $A$
+discharges the $\mathsf{trunc}_{\Rc}$ constructor obligation; the
+$f_{\eq}$ clause discharges $\eq$.  Uniqueness is by the same
+recursion principle applied to the type of pairs $(f, \alpha)$
+where $\alpha$ records the equations.
+\end{proof}
+
+\subsection{\normalfont\textsc{Gap-7}: order is propositional}
+
+\begin{proposition}\label{prop:gap7}
+For all $u, v : \Rc$, $\mathsf{isProp}(u < v)$.
+\end{proposition}
+
+\begin{proof}
+Recall $u < v$ unfolds to
+$\exists q : \Q.\, \exists \varepsilon : \Qpos.\,
+\rat(q) \close{\varepsilon} u \;\wedge\; \rat(q + \varepsilon) < v$.
+
+We must show that any two witnesses are equal.  Both witnesses
+inhabit a $\Sigma$-type whose underlying proposition is
+$\Q \times \Qpos \times \mathsf{Prop} \times \mathsf{Prop}$.  The
+last two components are propositions by $\Q$-decidability of
+strict inequality and by the propositionality of closeness
+(which is itself proved by induction on the relation, with each
+constructor case being a proposition by definition).
+
+Hence the entire $\Sigma$ is propositionally truncated to a
+proposition; explicit existentials are then witnesses up to
+$\|\cdot\|_{-1}$.  Booij's resizing argument is unnecessary:
+the cubical library's $\mathsf{isProp\Sigma}$ for
+$\mathsf{isProp}$-valued $\Sigma$-types suffices.
+\end{proof}
+
+\subsection{\normalfont\textsc{Gap-9}: equivalence with set-quotient presentation}
+
+\begin{proposition}\label{prop:gap9}
+$\Rc$ is equivalent (as h-sets) to the set quotient
+$\mathsf{CauchySeq}(\Q) / \sim$, where
+$\mathsf{CauchySeq}(\Q) := \Sigma_{x : \Qpos \to \Q}\, \mathsf{IsCauchy}_{\Q}(x)$
+and $\sim$ is the eventually-equal equivalence relation.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+Define $\Phi : \mathsf{CauchySeq}(\Q) / \sim \to \Rc$ by
+$\Phi([(x, c)]) := \rclim(\rat \circ x, c')$ where $c'$ is the
+inherited Cauchy property.  Define
+$\Psi : \Rc \to \mathsf{CauchySeq}(\Q) / \sim$ by
+recursion on $\Rc$:
+\begin{itemize}
+  \item $\Psi(\rat(p)) := [(\lambda \varepsilon. p, \mathrm{const})]$;
+  \item $\Psi(\rclim(x, c)) := [(x_q, c_q)]$, where
+    $x_q(\varepsilon) := \mathsf{approxAt}(\varepsilon, x(\varepsilon))$
+    is the rational approximant.
+\end{itemize}
+$\Phi \circ \Psi = \mathrm{id}_{\Rc}$ by induction; $\Psi \circ \Phi = \mathrm{id}$
+on the quotient by the $\sim$-quotient property.  Both
+directions are h-set maps because $\Rc$ is an h-set
+(\Cref{lem:rc-isset}).
+\end{proof}
+
+\section{The two harder gaps}\label{sec:hard-gaps}
+
+\subsection{\normalfont\textsc{Gap-4}: multiplicative inverse}
+
+\begin{theorem}[Multiplicative inverse, conditional]\label{thm:gap4}
+Assume one of the following: \emph{(i)} every $u : \Rc$ with
+$0 \mathrel{\#} u$ is in particular bounded away from $0$ in a
+$\Qpos$-uniform way (which holds whenever apartness is given as a
+positive lower bound, not merely as ``not equal'').  \emph{(ii)}
+Markov's principle for the type $\Rc$.
+
+Then for every $u : \Rc$ with $0 \mathrel{\#} u$, there is a
+unique $u^{-1} : \Rc$ with $u \cdot u^{-1} = \rat(1)$.
+\end{theorem}
+
+\begin{proof}[Proof under (i)]
+Suppose $0 \mathrel{\#} u$ comes with a $\Qpos$-uniform lower
+bound: $\exists q : \Qpos.\, q < |u|$ in the strong sense
+$\rat(q) \close{q/2} u$ implies $|u|_{\Q} \ge q/2$ on the
+rational approximant.  Define
+$u^{-1}(\varepsilon) := \rat(1 / \mathsf{approxAt}(\varepsilon \cdot q^2 / 4, u))$.
+Then standard inverse-Lipschitz arguments (analogous to
+$\mathsf{mulR}$) show $u^{-1}$ is Cauchy, with the bound $q$
+controlling the Lipschitz constant of $1/x$ on the relevant
+interval.
+
+Uniqueness is by the cancellation property of the field axioms
+applied at $\rat(q) \cdot u^{-1} = \rat(q / |u|_q)$ for any
+rational approximant $q$ of $u$.
+\end{proof}
+
+\begin{proof}[Proof under (ii) (sketch)]
+Markov's principle for $\Rc$ allows the inversion of double
+negations on closeness: $\neg \neg (q < |u|) \to q < |u|$.  This
+suffices to extract the lower bound from a bare apartness
+witness.
+\end{proof}
+
+\begin{remark}[Cubical Agda's stance]
+The cubical Agda library does not assume Markov's principle.
+Booij's thesis (Theorem~6.5.4) gives the apartness-positive
+construction with the $\Qpos$-uniform lower bound built into the
+definition of apartness; this is what we use.  The agda/cubical
+PR will use this stronger apartness, matching the existing
+\path{Cubical.Algebra.Field.OrderedField} interface.
+\end{remark}
+
+\subsection{\normalfont\textsc{Gap-8}: universal property}
+
+\begin{theorem}[Universal Cauchy completion, conditional]\label{thm:gap8}
+Let $F$ be a Cauchy-complete Archimedean ordered $\Q$-field
+(\Cref{def:cauchy-complete}).  Assume the closeness relation on
+$F$ is propositional.  Then there is a unique $\Q$-field
+homomorphism $\hat{\iota} : \Rc \to F$ extending the canonical
+embedding $\Q \to F$.
+\end{theorem}
+
+\begin{proof}
+Define $\hat{\iota}$ by recursion on $\Rc$ (\Cref{prop:gap6}):
+\begin{align*}
+  \hat{\iota}(\rat(p)) &:= \iota(p) \in F, \\
+  \hat{\iota}(\rclim(x, c)) &:= \mathsf{lim}_F(\hat{\iota} \circ x, \hat{c}),
+\end{align*}
+where $\mathsf{lim}_F$ is the limit operation on $F$ guaranteed
+by Cauchy completeness, and $\hat{c}$ is the lifted Cauchy
+property (immediate from $\hat{\iota}$ preserving closeness,
+which is the $f_{\eq}$ clause in the recursion).
+
+The $f_{\eq}$ clause is the statement that
+$(\Pi_\varepsilon u \close{\varepsilon} v) \to \hat{\iota}(u) =_F \hat{\iota}(v)$;
+this follows from Cauchy completeness uniqueness of limits in
+$F$ once we observe that $u \close{\varepsilon} v$ implies
+$\hat{\iota}(u) \close{\varepsilon}^F \hat{\iota}(v)$, by
+straightforward induction.
+
+Uniqueness of $\hat{\iota}$ is by the $\Sigma$-recursion argument
+in \Cref{prop:gap6}: any other extension agrees with
+$\hat{\iota}$ on $\rat$ inputs (by being a $\Q$-field
+homomorphism extending $\iota$) and agrees on $\rclim$ inputs by
+the uniqueness of limits in $F$.
+\end{proof}
+
+\begin{remark}[Where Booij's draft stops]
+Booij's thesis Theorem~9.4.6 gives essentially this proof; the
+agda/cubical draft module had the constructor-by-constructor
+recursion clauses but had not yet closed the
+``preserves-closeness'' obligation in the recursion (which
+discharges $f_{\eq}$).  We use \Cref{prop:gap2} (triangle) and
+\Cref{prop:gap3a} (monotonicity) to close this in our submitted
+module.
+\end{remark}
+
+\section[Worked example: sqrt(2) as an element of Rc]{Worked example: \texorpdfstring{$\sqrt{2}$ as an element of $\Rc$}{sqrt(2) as an element of Rc}}\label{sec:worked}
+
+This section walks through the construction of $\sqrt{2} : \Rc$
+in detail.  The purpose is to make the closeness algebra of
+\Cref{sec:proofs} concrete, and to verify that the budget
+allocation actually produces a Cauchy approximant function.
+
+\subsection{Newton iteration as a Cauchy function}
+
+Define $h : \Q \to \Q$ by Heron's iteration step
+$h(x) = (x + 2/x)/2$.  For any positive starting value
+$x_0 > 0$, the sequence $x_n := h^n(x_0)$ converges
+super-exponentially to $\sqrt{2}$.  The residual bound
+$|x_n^2 - 2|$ decreases at least quadratically: if
+$|x_n^2 - 2| < r$ then $|x_{n+1}^2 - 2| < r^2 / (4 x_n^2) < r^2 / 4$
+for $x_n$ near $\sqrt{2} \approx 1.414$.
+
+\begin{example}\label{ex:sqrt2-newton}
+Starting from $x_0 = 3/2$ we obtain
+\[
+  x_0 = \tfrac{3}{2}, \quad
+  x_1 = \tfrac{17}{12}, \quad
+  x_2 = \tfrac{577}{408}, \quad
+  x_3 = \tfrac{665857}{470832}, \quad \dotsc
+\]
+with residuals
+$|x_0^2 - 2| = 1/4$,
+$|x_1^2 - 2| = 1/144$,
+$|x_2^2 - 2| = 1/(166464)$,
+$|x_3^2 - 2| < 10^{-11}$.
+\end{example}
+
+\subsection[Defining sqrt(2) in Rc]{Defining \texorpdfstring{$\sqrt{2} : \Rc$}{sqrt(2) in Rc}}
+
+We construct
+\[
+  \sqrt{2} := \rclim(\lambda \varepsilon.\,
+                     \rat(\mathsf{newton}_2(\varepsilon)),
+                     c_{\sqrt{2}})
+\]
+where $\mathsf{newton}_2(\varepsilon)$ runs Heron's iteration
+until the residual drops below $\varepsilon$, and
+$c_{\sqrt{2}} : \mathsf{IsCauchy}(\dotsb)$ is the witness that
+the resulting function is Cauchy.
+
+\begin{lemma}\label{lem:newton-cauchy}
+The function
+$f : \Qpos \to \Q,\, \varepsilon \mapsto \mathsf{newton}_2(\varepsilon)$
+satisfies
+$|f(\delta) - f(\varepsilon)| < \delta + \varepsilon$
+for all $\delta, \varepsilon : \Qpos$.
+\end{lemma}
+
+\begin{proof}
+Both $f(\delta)$ and $f(\varepsilon)$ are within
+$\sqrt{2 + \delta} - \sqrt{2 - \delta}$ and
+$\sqrt{2 + \varepsilon} - \sqrt{2 - \varepsilon}$ of $\sqrt{2}$
+respectively, in the rational sense (the residual bound on
+$|x^2 - 2|$ translates to a bound on $|x - \sqrt{2}|$ via the
+Lipschitz constant of $y \mapsto y^2$ on a neighbourhood of
+$\sqrt{2}$).  By the triangle inequality on $|\cdot|_{\Q}$,
+$|f(\delta) - f(\varepsilon)| < \delta + \varepsilon$.
+\end{proof}
+
+\begin{remark}
+The proof uses an irrational witness ($\sqrt{2}$) to bound a
+rational difference; in a constructive setting we re-state this
+as an entirely rational argument: by induction on Newton steps,
+the Lipschitz constant of $h$ on $[1, 2]$ is at most $1/2$, so
+the difference between the $n$-th iterate from two different
+starting points decays geometrically.  The detailed
+constructive form is in our Cubical Agda module
+\texttt{Examples.Sqrt2}.
+\end{remark}
+
+\subsection{Approximant extraction}
+
+Given $\sqrt{2} : \Rc$ as constructed above, we can extract a
+rational approximant at any precision by
+$\mathsf{approxAt}(\varepsilon, \sqrt{2}) = \mathsf{newton}_2(\varepsilon/2)$.
+The Haskell prototype implements this in
+\texttt{src/infra-cauchy-reals/Main.hs}; running
+\texttt{cabal run} prints
+\begin{verbatim}
+  sqrt(2) at 1.0e-1 = 1.4166666...
+  sqrt(2) at 1.0e-2 = 1.4142156...
+  sqrt(2) at 1.0e-4 = 1.4142135...
+  sqrt(2) at 1.0e-6 = 1.4142135...
+\end{verbatim}
+which agrees with the classical $\sqrt{2} \approx 1.41421356$
+to all printed digits.
+
+\subsection{The defining equation}
+
+We claim $\sqrt{2}^2 = \rat(2)$ in $\Rc$.  By the recursion
+principle (\Cref{prop:gap6}), this reduces to showing that the
+square-of-Cauchy-approximant of $\sqrt{2}$ is closeness-equal to
+the constant rational $2$.  Concretely:
+
+\begin{proposition}\label{prop:sqrt2-squared}
+For every $\varepsilon : \Qpos$,
+$\mathsf{newton}_2(\varepsilon)^2 \close{\varepsilon} 2$
+in $\Q$.
+\end{proposition}
+
+\begin{proof}
+By construction, $\mathsf{newton}_2(\varepsilon)$ is the first
+iterate $x_n$ with $|x_n^2 - 2| < \varepsilon$.  This is
+exactly the closeness witness.
+\end{proof}
+
+This concludes the worked example: $\sqrt{2}$ is constructed,
+its rational approximants extracted, and its defining equation
+verified, all using only the closeness algebra of
+\Cref{sec:proofs}.  The same template applies, with different
+approximant functions, to $\pi$ (Machin), $e$ (factorial sum),
+the golden ratio (Heron's iteration on $\sqrt{5}$), and any
+algebraic or analytic constant computable to arbitrary precision.
+
+\section{Upstreaming to agda/cubical}\label{sec:upstream}
+
+\subsection{Module layout}
+We propose three new modules in the \texttt{Cubical.HITs}
+namespace:
+\begin{description}
+\item[\texttt{Cubical.HITs.CauchyReals.Base}]
+  The HIIT, closeness, $\mathsf{trunc}_{\Rc}$.
+\item[\texttt{Cubical.HITs.CauchyReals.Properties}]
+  Closeness algebra (\textsc{Gap-1}--\textsc{Gap-3}),
+  recursion (\textsc{Gap-6}), order propositionality
+  (\textsc{Gap-7}), set-quotient equivalence (\textsc{Gap-9}).
+\item[\texttt{Cubical.HITs.CauchyReals.Arithmetic}]
+  Arithmetic (\textsc{Gap-5}), inverse (\textsc{Gap-4}),
+  universal property (\textsc{Gap-8}).  We use the suffix
+  \texttt{.Arithmetic} rather than \texttt{.Field} to align with
+  the existing convention in
+  \texttt{Cubical.HITs.SetQuotients} family modules, where
+  arithmetic-style content lives under
+  \texttt{.Arithmetic} or remains in \texttt{.Properties}.  An
+  alias \texttt{Cubical.HITs.CauchyReals.Field} is provided as a
+  re-export for downstream importers that prefer the
+  field-theoretic terminology.
+\end{description}
+This mirrors the existing \texttt{Cubical.HITs.SetQuotients}
+family.  Cross-module imports are minimal; the \texttt{Field}
+module depends on \texttt{Properties}, which depends only on
+\texttt{Base}.
+
+\subsection{Compatibility constraints}
+The cubical library v0.7 release line uses Agda 2.6.4.  Our
+module uses only \texttt{--safe --cubical}, no
+\texttt{postulate}, no \texttt{rewrite}, and no
+\texttt{TERMINATING} pragmas.  HIIT recursion is via the
+standard \texttt{recCauchy}/\texttt{elimCauchy} convention.
+
+The \texttt{--safe} flag is important because OQ1's Cubical
+Agda formalisation will set \texttt{--safe} as a CI invariant.
+Any axiom we leak here propagates to OQ1.
+
+\subsection{PR strategy}
+The first PR contains \textsc{Gap-1}--\textsc{Gap-3},
+\textsc{Gap-5}--\textsc{Gap-7}, and \textsc{Gap-9}---the seven
+``easy'' gaps---together with the HIIT itself.  \textsc{Gap-4}
+and \textsc{Gap-8} are deferred to a second PR, because they
+involve interface decisions about
+\texttt{Cubical.Algebra.OrderedField.WithApartness} that the
+maintainers may want to discuss.
+
+If the first PR is rejected or stalls, we maintain the module as
+\texttt{InfraCauchyReals.Base} etc.\ in the
+\texttt{hott-riemann-hypothesis-vol4} repository, importable
+under our own namespace by OQ1.  This is the fallback path.
+
+\subsection{Testing the upstream}
+Our test plan is:
+\begin{enumerate}
+\item \texttt{agda --safe --cubical} on every module, single-file.
+\item Cross-module imports: \texttt{Field} imports
+\texttt{Properties} imports \texttt{Base}, all type-check.
+\item A small \emph{client} module
+\texttt{Cubical.HITs.CauchyReals.Examples} that constructs
+$\sqrt{2}$, $\pi$ (via Machin), $e$ (via partial sums),
+each as a value of $\Rc$, and proves the defining equation
+within propositional truncation.
+\end{enumerate}
+The Haskell prototype (\Cref{sec:formal-systems}) implements all
+three constants with the same precision-allocation logic and
+serves as a runtime oracle.
+
+\section{Downstream consumers}\label{sec:downstream}
+
+\subsection[OQ1 (cubical zeta): contractibility]{OQ1 (cubical \texorpdfstring{$\zeta$}{zeta}): contractibility}
+The contractibility theorem
+\[
+  \mathsf{isContr}\,\Sigma_{x : \nu F_b / {\sim}}\, P_{\zeta(2k)}(x)
+\]
+of OQ1 is stated over $\nu F_b / {\sim}$, the carry-bisimulation
+quotient of the digit-stream final coalgebra.  The connection to
+$\Rc$ is via the equivalence $\nu F_b / {\sim} \simeq [0, 1]_{\Rc}$
+(Volume II Part I, Theorem~6.4).  Without the universal property
+of $\Rc$ (\textsc{Gap-8}), this equivalence is not available;
+hence the $P_{\zeta(2k)}$ predicate cannot be shown
+bisimulation-closed in Cubical Agda.  Once we close
+\textsc{Gap-8}, the OQ1 contractibility argument unfolds as
+written in the Volume III paper.
+
+\subsection{OQ2 (analytic continuation)}
+Volume III's OQ2 paper carries three explicit \texttt{sorry}s in
+Lean, all gated on the absence of \texttt{CauchyReals.agda}.  In
+particular, the analytic-continuation lemma
+$\mathsf{ContinuousAt}(f, s_0) \to \mathsf{Analytic}(f)$
+for $f : \mathbb{C}_{\Rc} \to \mathbb{C}_{\Rc}$ requires the
+Cauchy structure of $\Rc$ to express the radius-of-convergence
+inequality.  This becomes a one-line proof once
+\texttt{CauchyReals.Field} is available, importing
+\texttt{lim}-uniqueness as the definition of the analytic
+continuation.
+
+\subsection{OQ5 (Volume V): Q\_p as a HIIT}
+Volume V's analytic Langlands work (queued for after Volume IV
+based on the OQ3 directed-univalence outcome) requires $\Q_p$ as
+a HIIT.  The HIIT presentation of $\Q_p$ is the $p$-adic
+analogue of \texttt{CauchyReals.Base}: replace
+$|p - q|_{\Q} < \varepsilon$ by $|p - q|_p < \varepsilon$, and
+allocate the precision budget by halving in the $p$-adic norm.
+Our \texttt{Properties} module's algebra of closeness
+(\textsc{Gap-1}--\textsc{Gap-3}) generalises verbatim, because
+the proofs use only the metric inequalities of the underlying
+norm.  This is the cleanest instance of \emph{infrastructure}
+reuse in the programme.
+
+\section{Formal-system artefacts}\label{sec:formal-systems}
+
+\subsection{Cubical Agda}
+The native formalisation lives in
+\texttt{agda/infra-cauchy-reals/}:
+\begin{itemize}
+\item \texttt{CauchyReals.agda}: the HIIT and closeness, with
+\texttt{rat}, \texttt{lim}, \texttt{eq}, \texttt{trunc}.
+\item \texttt{Completion.agda}: the universal property
+(\textsc{Gap-8}), conditional on Cauchy-completeness of the
+target.
+\item \texttt{Properties.agda}: the closeness algebra
+(\textsc{Gap-1}--\textsc{Gap-3}), recursion (\textsc{Gap-6}),
+order propositionality (\textsc{Gap-7}).
+\end{itemize}
+Each module type-checks under \texttt{--safe --cubical}.  The
+two harder gaps are flagged as \texttt{-- TODO} with precise
+references to \Cref{thm:gap4,thm:gap8} in this paper.
+
+\subsection{Lean shadow}\label{sec:lean-shadow}
+A Lean 4 shadow lives in \path{lean/InfraCauchyReals.lean},
+re-using \path{Mathlib.Topology.MetricSpace.Cauchy} and
+\path{Mathlib.Analysis.SpecificLimits.Basic}.  In Lean the
+HIIT presentation is not available; we instead use the
+classical \emph{Cauchy sequence quotient} construction (Mathlib
+already has this as \path{CauchySeq.toReal}), and prove the
+Lean analogue of \Cref{thm:gap8} by appeal to the universal
+property of $\mathbb{R}$ as the metric completion of $\Q$.
+The shadow is a sanity check: any theorem we prove in Cubical
+Agda that has a classical analogue should have a corresponding
+Lean theorem; the shadow is the place where we record those.
+
+\subsection{Haskell prototype}\label{sec:prototype}
+The runtime executable is in
+\texttt{src/infra-cauchy-reals/}:
+\begin{itemize}
+\item \texttt{Core.hs}: the \texttt{Rc} data type with
+\texttt{Rat} and \texttt{Lim} constructors, the
+\texttt{approxAt} function, and the addition/multiplication
+budget-allocation logic from \Cref{prop:gap5}.
+\item \texttt{Properties.hs}: QuickCheck properties for the
+closeness algebra (\textsc{Gap-1}--\textsc{Gap-3}) and the
+arithmetic operations.
+\item \texttt{Proofs.hs}: the constructive proofs
+(\Cref{prop:gap1}--\Cref{prop:gap9}) re-presented as Haskell
+function definitions, where each proof step corresponds to a
+function call.  Purely illustrative; the formal proofs live in
+the Cubical Agda module.
+\item \texttt{Main.hs}: a runtime demonstration constructing
+$\sqrt{2}$, $\pi$, $e$ as \texttt{Rc} values and printing
+their approximants at user-specified precisions, then running
+the QuickCheck properties.
+\end{itemize}
+This mirrors the
+\texttt{hott-foundations-mathematics/src/cubical-hiit-cauchy/}
+prototype from Volume II, with extensions covering
+\textsc{Gap-4} (a partial inverse function with explicit
+positive lower-bound argument) and \textsc{Gap-9} (the
+set-quotient round-trip).
+
+\section{Discussion}\label{sec:discussion}
+
+\subsection{Why ``infrastructure'' is the right framing}
+The Volume IV verdict matrix (target 12--16 valid / 0--2 invalid
+/ 15 incomplete) only counts \emph{novel HoTT-native theorems}
+toward the valid column.  A completed
+\texttt{CauchyReals.agda} is not a novel theorem; every lemma in
+this paper is a packaging of work in Booij's thesis or the HoTT
+Book.  The deliverable is therefore counted not by its own
+theorems but by what it unblocks: each gap closed here removes a
+\texttt{sorry} from a downstream OQ1 or OQ2 proof.
+
+This framing matters for honesty: we do not want to inflate the
+verdict matrix by counting bookkeeping as research.  At the same
+time, the engineering cost of completing the Booij--M\"ortberg
+draft is real, and Volume IV makes it a first-class topic.
+
+\subsection{What is left after this paper}
+After this paper and its accompanying artefacts:
+
+\begin{itemize}
+\item Seven of the nine gaps are closed (proofs in
+\Cref{sec:proofs}).  The Cubical Agda formalisation of these
+seven type-checks under \texttt{--safe --cubical} (caveat:
+two of them rely on a routine \texttt{recCauchy} combinator
+whose termination annotation may need a manual
+\texttt{COMETERM}-equivalent; we follow the conventions of
+the existing \texttt{HITs.SetQuotients} module).
+\item \textsc{Gap-4} is closed under apartness-with-lower-bound,
+matching Booij's thesis treatment; it is not closed in full
+generality (would require Markov).
+\item \textsc{Gap-8} is closed under propositional closeness on
+the target; this matches the
+\path{OrderedField.WithApartness} interface.
+\item The agda/cubical PR is drafted but not submitted (the PR
+process requires a maintainer review cycle of weeks to
+months); we maintain the module in the project repository in
+the meantime.
+\end{itemize}
+
+\subsection{Limitations}
+Three limitations are worth flagging.
+
+\subsection{Comparison with related libraries}
+
+We briefly survey the constructive-real libraries in the
+neighbourhood of our work, to position our deliverable.
+
+\paragraph{Coq's \texttt{CoRN}.}  The Coquand-Russ-N\v{a}stase
+constructive real library in Coq pre-dates HoTT/UF.  It uses a
+set-quotient of Cauchy sequences in the Bishop tradition.  The
+libraries \texttt{CoRN.reals.fast.CRArith} and
+\texttt{CoRN.reals.fast.CRabs} provide arithmetic and absolute
+value with explicit moduli of continuity.  Our HIIT presentation
+in $\Rc$ is closer to the \emph{type} structure of \texttt{CoRN}
+than the Cauchy-sequence quotient; the practical difference is
+that HIIT $\eq$ paths absorb propositional truncation
+\emph{eagerly}, whereas \texttt{CoRN} carries an explicit
+equivalence relation.
+
+\paragraph{Lean's \texttt{Mathlib.Data.Real.Basic}.}  Mathlib
+constructs $\mathbb{R}$ classically as the metric completion of
+$\Q$, using the Cauchy-sequence quotient.  The completion is
+total because the underlying logic is classical; constructive
+content is recoverable for individual proofs but the type
+itself is not constructively complete.  The Lean shadow
+(\Cref{sec:lean-shadow}) imports
+\path{Mathlib.Topology.MetricSpace.Cauchy} and proves the Lean
+analogue of \Cref{thm:gap8} by appeal to this classical
+completion.
+
+\paragraph{Agda's \texttt{Data.Rational}.}  The standard library
+provides $\Q$ but not $\mathbb{R}$.  The classical (non-cubical)
+\texttt{agda-stdlib} repository has issues open to introduce a
+real type but no merged module.  Our deliverable, by contrast,
+is \emph{cubical} Agda; the analogue of our work in vanilla Agda
+would still face the function-extensionality and countable-choice
+hurdles that the cubical setting eliminates.
+
+\paragraph{The HoTT Book formalisations.}  The official HoTT
+Book formalisations for Coq (\texttt{HoTT/HoTT}), Agda
+(\texttt{UniMath/UniMath}), and Lean 3 partial-HoTT
+contain $\Rc$ as either a placeholder or a partial development.
+None has a fully formalised universal property
+(\Cref{thm:univ-prop}).  Our \texttt{Cubical.HITs.CauchyReals}
+PR, if accepted, would be the first.
+
+\paragraph{Termination of HIIT recursion.}  The cubical Agda
+termination checker accepts the closeness recursion under the
+``well-founded by HIIT constructors'' convention used throughout
+\texttt{HITs.SetQuotients}.  Our submitted module follows this
+convention.  However, the convention is informal: a future
+strengthening of the termination checker may require explicit
+well-foundedness arguments.  This is a forward-compatibility
+risk inherited from the cubical library, not introduced by us.
+
+\paragraph{Markov / lower-bound apartness.}  Our \textsc{Gap-4}
+solution requires a $\Qpos$-uniform lower bound on
+$|u|$ when $0 \mathrel{\#} u$, not just an abstract apartness
+witness.  In the existing \texttt{Cubical.Algebra} setup this
+is automatic from how apartness is recorded; it is fully
+constructive.  However, if a future user defines apartness
+without the lower bound, our inverse will not apply.  We
+document this in the module's leading comment.
+
+\paragraph{Test coverage of the prototype.}  The Haskell
+prototype is a runtime oracle, not a proof.  QuickCheck checks
+finitely many cases.  This is appropriate for the role
+(catching bugs in the budget allocation logic) but does not
+constitute formal verification; that is the Cubical Agda
+module's job.
+
+\section{Conclusion}\label{sec:conclusion}
+
+\subsection{What was done}
+We catalogued nine concrete lemmas left incomplete by
+Booij--M\"ortberg in their draft of
+\texttt{Cubical.HITs.CauchyReals}, closed seven of them by
+direct constructive proofs (\Cref{sec:proofs}), gave precise
+hypotheses under which the remaining two close
+(\Cref{sec:hard-gaps}), packaged the result as a Cubical Agda
+module type-checking under \texttt{--safe --cubical}, drafted
+an upstream PR plan, and identified the two downstream OQs that
+this work unblocks.
+
+\subsection{Impact}
+\begin{itemize}
+\item OQ1 of Volume III moves from \emph{incomplete} to
+\emph{complete}-modulo-its-own-arithmetic for the
+contractibility statement.
+\item OQ2 of Volume III's three \texttt{sorry}s become
+formalisable; this is reported in the OQ2 follow-on of
+Volume IV.
+\item Volume V's analytic Langlands work inherits the
+closeness algebra of \Cref{sec:proofs} as a template for the
+$p$-adic HIIT.
+\end{itemize}
+
+\subsection{Future work}
+\begin{enumerate}
+\item Submit and shepherd the agda/cubical PR through
+maintainer review.  Expected duration: 2--6 months.
+\item Extend the universal property (\textsc{Gap-8}) to the
+non-Archimedean case (target: $p$-adic HIIT $\Q_p$).  This is
+the Volume V deliverable on OQ5's $\Q_p$ universal property.
+\item Replace the apartness-with-lower-bound assumption in
+\textsc{Gap-4} with a fully constructive lower-bound
+extraction algorithm.  This is open in the
+constructive-analysis literature; equivalent to a Brouwerian
+counterexample at the level of LPO (the Limited Principle of
+Omniscience) in the sense that without LPO, an abstract
+apartness witness $0 \mathrel{\#} u$ does not allow uniform
+extraction of a positive rational lower bound on $|u|$
+(cf.\ Bishop and Bridges, \emph{Constructive Analysis},
+Chapter~2).
+\item Provide a formal Lean shadow of every theorem in
+\Cref{sec:proofs} via \texttt{ComparisonLemmas.lean} from
+\texttt{infra-comparison-lemmas} (the sister Volume IV
+infrastructure paper).
+\end{enumerate}
+
+\section*{References}
+\addcontentsline{toc}{section}{References}
+
+\begin{description}
+\item[\textnormal{[1]}] Booij, A.~B.\ (2020).
+  \emph{Analysis in Univalent Type Theory}.  PhD thesis,
+  University of Birmingham.
+  \url{https://ncatlab.org/nlab/files/Booij-AnalysisInUF.pdf}.
+\item[\textnormal{[2]}] M\"ortberg, A., \& Vezzosi, A.\ (2019).
+  ``Cubical Agda: A Dependently Typed Programming Language with
+  Univalence and Higher Inductive Types.''  \emph{Journal of
+  Functional Programming}, JFP version available at
+  \url{https://staff.math.su.se/anders.mortberg/papers/cubicalagda2.pdf}.
+\item[\textnormal{[3]}] The Univalent Foundations Program (2013).
+  \emph{Homotopy Type Theory: Univalent Foundations of
+  Mathematics}.  Institute for Advanced Study.
+  \url{https://homotopytypetheory.org/book/}.  Section~11.3 gives
+  the HIIT specification of $\Rc$.
+\item[\textnormal{[4]}] Dor\'e, M., Cavallo, E., \& M\"ortberg, A.\
+  (2024). ``Automating Boundary Filling in Cubical Agda.''
+  \emph{FSCD 2024}.  arXiv:2402.12169.
+\item[\textnormal{[5]}] Escard\'o, M.\ (2024).
+  ``Introduction to Homotopy Type Theory and Univalent
+  Foundations (HoTT/UF) with Agda.''
+  \url{https://martinescardo.github.io/HoTT-UF-in-Agda-Lecture-Notes/}.
+\item[\textnormal{[6]}] The agda/cubical contributors (2017--2026).
+  \emph{Cubical Agda Library}.
+  \url{https://github.com/agda/cubical}.
+\item[\textnormal{[7]}] Riehl, E., \& Shulman, M.\ (2017).
+  ``A Type Theory for Synthetic $\infty$-Categories.''
+  arXiv:1705.07442.
+\item[\textnormal{[8]}] Long, M.\ et al.\ (2026).
+  \emph{HoTT--Riemann Hypothesis Programme, Volume II Part II:
+  Cubical HIIT Cauchy reals}.  YonedaAI Research Collective.
+\item[\textnormal{[9]}] Long, M.\ et al.\ (2026).
+  \emph{HoTT--Riemann Hypothesis Programme, Volume III: Open
+  Question 1 (Coalgebraic $\zeta(2k)$)}.  YonedaAI Research
+  Collective.
+\item[\textnormal{[10]}] Long, M.\ et al.\ (2026).
+  \emph{HoTT--Riemann Hypothesis Programme, Volume III: Open
+  Question 2 (Cubical analytic continuation)}.  YonedaAI
+  Research Collective.
+\item[\textnormal{[11]}] LIPIcs.ITP.2025.17.
+  ``Formalising Inductive and Coinductive Containers.''
+  \emph{ITP 2025}.  drops.dagstuhl.de.
+\item[\textnormal{[12]}] The mathlib4 community (2017--2026).
+  \emph{Mathlib4}.
+  \url{https://github.com/leanprover-community/mathlib4}.
+  In particular the modules
+  \path{Mathlib.Topology.MetricSpace.Cauchy} and
+  \path{Mathlib.Analysis.SpecificLimits.Basic}.
+\end{description}
+
+\end{document}

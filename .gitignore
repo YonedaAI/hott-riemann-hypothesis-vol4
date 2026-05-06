@@ -1,0 +1,42 @@
+# Build artifacts
+.lake/
+*.olean
+*.aux
+*.log
+*.toc
+*.out
+*.bbl
+*.blg
+*.nav
+*.snm
+*.vrb
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Node
+node_modules/
+.next/
+out/
+website/.next/
+website/out/
+website/node_modules/
+
+# Haskell build
+*.hi
+*.o
+src/**/test
+src/**/props
+dist-newstyle/
+
+# Agda build
+_build/
+*.agdai
+
+# Editor
+.DS_Store
+.vscode/
+.idea/
+
+# Local logs
+/tmp/

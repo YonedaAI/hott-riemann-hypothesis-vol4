@@ -1,0 +1,62 @@
+# Volume IV pipeline environment.
+# Source this at the start of every Bash block in every research agent:
+#   source /Users/mlong/Documents/Development/magneton_work/hott-riemann-hypothesis-vol4/.research-env
+#
+# Each Agent tool spawn opens a fresh subshell — env vars from earlier
+# Bash calls do NOT carry over. This file is the authoritative source.
+
+# --- Author / metadata (used in every paper's author block) ---
+export RESEARCH_AUTHOR_NAME="Matthew Long"
+export RESEARCH_AUTHOR_EMAIL="research@yonedaai.com"
+export RESEARCH_AUTHOR_URL="https://yonedaai.com"
+export RESEARCH_COLLABORATION="The YonedaAI Collaboration"
+export RESEARCH_INSTITUTION="YonedaAI Research Collective"
+export RESEARCH_LOCATION="Chicago, IL"
+export RESEARCH_GITHUB_ORG="YonedaAI"
+export RESEARCH_SLACK_CHANNEL="C0AK269AVSA"
+
+# --- Git author for every commit ---
+export RESEARCH_GIT_AUTHOR="Matthew <mlong@magneton.io>"
+export RESEARCH_GIT_AUTHOR_NAME="Matthew"
+export RESEARCH_GIT_AUTHOR_EMAIL="mlong@magneton.io"
+export GIT_AUTHOR_NAME="$RESEARCH_GIT_AUTHOR_NAME"
+export GIT_AUTHOR_EMAIL="$RESEARCH_GIT_AUTHOR_EMAIL"
+export GIT_COMMITTER_NAME="$RESEARCH_GIT_AUTHOR_NAME"
+export GIT_COMMITTER_EMAIL="$RESEARCH_GIT_AUTHOR_EMAIL"
+
+# --- Models ---
+export RESEARCH_GEMINI_MODEL="gemini-3.1-pro"
+export RESEARCH_WORKER_MODEL="opus"
+export RESEARCH_UTILITY_MODEL="sonnet"
+
+# --- Tool resolution (fnm shims aren't active in agent subshells) ---
+export RESEARCH_GEMINI_BIN="/Users/mlong/.local/share/fnm/node-versions/v24.14.0/installation/bin/gemini"
+export RESEARCH_CODEX_BIN="/Users/mlong/.local/share/fnm/node-versions/v24.14.0/installation/bin/codex"
+GEMINI="${RESEARCH_GEMINI_BIN}"
+CODEX="${RESEARCH_CODEX_BIN}"
+[ -x "$GEMINI" ] || GEMINI="$(command -v gemini 2>/dev/null || echo gemini)"
+[ -x "$CODEX" ]  || CODEX="$(command -v codex  2>/dev/null || echo codex)"
+export GEMINI CODEX
+export PATH="$(dirname "$GEMINI"):$PATH"
+
+# --- Volume IV custom flags ---
+# `--lean-proof yes` — Phase 5b runs Codex gpt-5.5 xhigh proof verification.
+export VOL4_LEAN_PROOF=yes
+export VOL4_CODEX_PROOF_MODEL="gpt-5.5"
+export VOL4_CODEX_PROOF_REASONING="xhigh"
+# `--deep-research yes` — knowledge-base-builder + workers do extra WebSearch.
+export VOL4_DEEP_RESEARCH=yes
+# `--use-apple-mail-plugin-to-send yes` — email research@yonedaai.com.
+export VOL4_USE_APPLE_MAIL=yes
+export VOL4_NOTIFY_EMAIL="research@yonedaai.com"
+# `--source-context` — additional knowledge-base roots.
+export VOL4_SOURCE_CONTEXT_1="/Users/mlong/Documents/Development/magneton_work/formalized-foundations-mathematics"
+export VOL4_SOURCE_CONTEXT_2="/Users/mlong/Documents/Development/magneton_work/hott-foundations-mathematics"
+export VOL4_SOURCE_CONTEXT_3="/Users/mlong/Documents/Development/magneton_work/hott-riemann-hypothesis"
+
+# --- Project metadata ---
+export PROJECT_PATH="/Users/mlong/Documents/Development/magneton_work"
+export PROJECT="hott-riemann-hypothesis-vol4"
+export PROJECT_ROOT="$PROJECT_PATH/$PROJECT"
+export TOPICS="oq1-cubical-zeta oq3-directed-univalence oq5-langlands-topos infra-mathlib-cache infra-cauchy-reals infra-comparison-lemmas"
+export PERSPECTIVE="From formulation to formal proof: actually prove the OQ1, OQ3, OQ5 theorems"

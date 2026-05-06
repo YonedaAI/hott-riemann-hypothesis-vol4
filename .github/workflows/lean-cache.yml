@@ -1,0 +1,48 @@
+name: Lean Cache (Volume IV)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lean/**'
+      - '.github/workflows/lean-cache.yml'
+  pull_request:
+    paths:
+      - 'lean/**'
+      - '.github/workflows/lean-cache.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: lake build (with mathlib cache)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Restore .lake/packages cache
+        id: cache-mathlib
+        uses: actions/cache@v4
+        with:
+          path: lean/.lake/packages
+          key: mathlib-${{ hashFiles('lean/lake-manifest.json', 'lean/lean-toolchain') }}
+          restore-keys: |
+            mathlib-
+
+      - name: Build Lean project
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+          use-mathlib-cache: true
+          auto-config: true
+          build: true
+          test: false
+
+      - name: Explicit smoke test for InfraMathlibCache
+        working-directory: lean
+        run: lake build InfraMathlibCache

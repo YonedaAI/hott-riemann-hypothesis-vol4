@@ -1,0 +1,23 @@
+cabal-version:      2.4
+name:               oq1-cubical-zeta
+version:            0.1.0.0
+synopsis:           Volume IV port of the OQ1 prototype
+description:        Exact-rational Bernoulli stream, q_k Euler coefficient,
+                    Dirichlet partial-sum and BBP pi-power presentations
+                    of zeta(2k); QuickCheck properties and equational
+                    proof scripts mirroring the Cubical Agda development.
+license:            BSD-3-Clause
+author:             Matthew Long
+maintainer:         research@yonedaai.com
+category:           Math
+build-type:         Simple
+
+executable oq1-cubical-zeta
+    main-is:          Main.hs
+    other-modules:    Core
+                      Properties
+                      Proofs
+    build-depends:    base       >= 4.16 && < 5
+                    , QuickCheck >= 2.14 && < 3
+    default-language: Haskell2010
+    ghc-options:      -Wall -Wextra -Werror

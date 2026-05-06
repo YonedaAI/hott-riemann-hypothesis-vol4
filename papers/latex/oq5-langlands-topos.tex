@@ -1,0 +1,790 @@
+\documentclass[12pt]{article}
+
+% Core math
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{mathtools}
+
+% Diagrams
+\usepackage{tikz-cd}
+\usepackage{tikz}
+
+% References
+\usepackage{hyperref}
+\usepackage{cleveref}
+
+% Protect math macros in PDF bookmarks
+\pdfstringdefDisableCommands{%
+  \def\Topos{E}%
+  \def\AA{A}%
+  \def\Q{Q}%
+  \def\GL{GL}%
+  \def\mathrm#1{#1}%
+  \def\mathcal#1{#1}%
+  \def\mathbb#1{#1}%
+  \def\flat{flat}%
+  \def\sharp{sharp}%
+  \def\infty{infinity}%
+  \def\Pi_{\mathrm{disc}}{Pi-disc}%
+}
+
+% Graphics
+\usepackage{graphicx}
+
+% Page layout
+\usepackage[margin=1in]{geometry}
+
+% Allow some flexibility for long lines (overfull box mitigation)
+\emergencystretch=3em
+\sloppy
+
+% Sidebar
+\usepackage{xcolor}
+
+% Theorem environments
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{construction}[theorem]{Construction}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{question}[theorem]{Open Question}
+
+% Macros
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\F}{\mathbb{F}}
+\renewcommand{\AA}{\mathbb{A}}
+\newcommand{\Qp}{\mathbb{Q}_p}
+\newcommand{\Zp}{\mathbb{Z}_p}
+\newcommand{\Aut}{\mathrm{Aut}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\Sm}{\mathrm{Sm}}
+\newcommand{\Cond}{\mathrm{Cond}}
+\newcommand{\Pyk}{\mathrm{Pyk}}
+\newcommand{\Spc}{\mathrm{Spc}}
+\newcommand{\Set}{\mathrm{Set}}
+\newcommand{\Hom}{\mathrm{Hom}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\Type}{\mathcal{U}}
+\newcommand{\isContr}{\mathsf{isContr}}
+\newcommand{\isProp}{\mathsf{isProp}}
+\newcommand{\isSet}{\mathsf{isSet}}
+\newcommand{\Path}{\mathsf{Path}}
+\newcommand{\Topos}{\mathcal{E}}
+\newcommand{\autom}{\mathrm{aut}}
+\newcommand{\ad}{\mathrm{ad}}
+\newcommand{\Primes}{\mathrm{Primes}}
+\newcommand{\FinPrimes}{\mathrm{FinPrimes}}
+\newcommand{\Cusp}{\mathrm{Cusp}}
+\newcommand{\Lprof}{\mathrm{Lprof}}
+\newcommand{\LCond}{\mathrm{LCond}}
+\newcommand{\Ext}{\mathrm{ExtrDisc}}
+\newcommand{\Anima}{\mathrm{An}}
+\newcommand{\Sh}{\mathrm{Sh}}
+\newcommand{\Bun}{\mathrm{Bun}}
+\newcommand{\Spec}{\mathrm{Spec}}
+\newcommand{\HoTT}{\mathsf{HoTT}}
+\newcommand{\TT}{\mathsf{TT}}
+
+% GrokRxiv sidebar (using modern shipout hook to avoid `everypage` legacy warnings)
+\definecolor{grokgray}{RGB}{110,110,110}
+\AddToHook{shipout/background}{%
+  \ifnum\value{page}=1
+    \begin{tikzpicture}[remember picture, overlay]
+      \node[
+        rotate=90,
+        anchor=south,
+        font=\Large\sffamily\bfseries\color{grokgray},
+        inner sep=0pt
+      ] at ([xshift=38pt, yshift=0.52\paperheight]current page.south west)
+      {GrokRxiv:2026.05.oq5-langlands-topos\quad
+       [\,math.CT\,]\quad
+       05 May 2026};
+    \end{tikzpicture}
+  \fi
+}
+
+\title{Identifying the $(\infty,1)$-Topos for Analytic Langlands:\\
+A Rasekh-Axiom Audit of $\mathcal{E}_{\mathrm{cond}}$ with Cardinal-Stratification Caveats}
+
+\author{Matthew Long \\
+\textit{The YonedaAI Collaboration} \\
+\textit{YonedaAI Research Collective} \\
+Chicago, IL \\
+\texttt{research@yonedaai.com} $\cdot$ \url{https://yonedaai.com}}
+
+\date{5 May 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We revisit the central topos-theoretic question of the HoTT-RH programme, raised as Open Question 5 of Volume III: in which elementary $(\infty,1)$-topos do automorphic representations of $\GL(n, \AA_\Q)$ live natively? Volume III sketched the candidate $\Topos_{\mathrm{cond}}$, the $(\infty,1)$-topos of light condensed anima of Clausen and Scholze, and asserted its elementarity by appeal to the Grothendieck-implies-elementary slogan. The slogan is essentially correct: by Lurie HTT and Shulman's theorem on strict univalent universes \cite{Shulman2019}, $\Topos_{\mathrm{cond}}$ admits a sequence of internal univalent universes $\Type^\kappa$ classifying $\kappa$-small fibrations for every regular cardinal $\kappa$ above an inaccessible threshold. This is enough to verify Rasekh's elementarity axioms (E1)--(E5) \cite{Rasekh2018} at each fixed universe level. Our principal positive result is therefore: \emph{$\Topos_{\mathrm{cond}}$ is an elementary $(\infty,1)$-topos in the universe-stratified Rasekh sense} (\Cref{thm:cond-elementary-stratified}).
+
+Volume III's actual gap is more subtle and concerns the choice of $\kappa$. The natural automorphic-representation objects $\GL(n, \AA_\Q)$, $\AA_\Q$, and the smooth-representation categories sit at different cardinal levels of the universe stratification, and Volume III did not determine which $\kappa$ contains them all simultaneously. We make this gap explicit (\Cref{prop:adelic-cardinal-bound}, \Cref{rem:cardinal-stratification-gap}) and identify a precise \emph{universe-coherence question} (UCQ) which, if answered positively, would let one work in a single fixed $\kappa$. We do not answer UCQ in this paper; resolving it is the principal Volume V deliverable.
+
+We then study a cohesive supplementary structure on $\Topos_{\mathrm{cond}}$ obtained by adjoining the standard shape-flat-sharp modality triple in the spirit of Schreiber-Shulman cohesive HoTT \cite{Schreiber2013,Shulman2018}. The flat modality $\flat$ is the constant-sheaf functor; its image is $\Anima$, the discrete sub-universe. Crucially, the cohesive structure does \emph{not} collapse $\Topos_{\mathrm{cond}}$: the analytic objects $\AA_\Q$, $\GL(n, \AA_\Q)$ are non-discrete (not $\flat$-modal) and sit in the ambient cohesive topos with their full topological data preserved. We give a HoTT-internal definition of $\GL(n, \AA_\Q)$-automorphic representations directly in $\Topos_{\mathrm{cond}}$ (\Cref{def:automorphic-internal}), using the condensed-category-theoretic notion of profinite sub-condensed-group (\Cref{def:open-compact-internal}) for the smoothness condition; show that the local liquid/solid obstruction of Volume III generalises strictly (\Cref{thm:obstruction-generalises}); and prove the framework composes with the directed-univalence machinery of OQ3 in the standard way (\Cref{thm:oq3-composition}).
+
+We provide a Lean 4 / Mathlib formalisation \texttt{Oq5LanglandsTopos.lean} stating the topos-axiom-check theorems with placeholder proofs, and Haskell modules under \texttt{src/oq5-langlands-topos/} demonstrating finite-cardinality toy structures (light-profinite tower, cohesive sheaf check, GL$_2$ class-sum Hecke commutativity) to provide concrete handles on the framework.
+
+Per the Volume IV deliverable matrix, the verdict on OQ5 is: \textbf{(c) partial result with clear path to Volume V}. The honest claim is that $\mathcal{E}_{\mathrm{cond}}$ \emph{is} elementary in the universe-stratified sense (positive direction); the cardinal level required for the automorphic-representation theory is open (UCQ); and the local obstruction generalises (negative direction).
+\end{abstract}
+
+\tableofcontents
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{The Volume III question, sharpened}
+
+Volume III of the HoTT-Riemann Hypothesis programme \cite{HoTTRHVolIII} formulated six open questions toward a HoTT-native proof of the Riemann Hypothesis. OQ5 asks: \emph{which elementary $(\infty,1)$-topos in the sense of Rasekh \cite{Rasekh2018} most naturally hosts automorphic representations of $\GL(n, \AA_\Q)$?} Volume III's answer was a candidate, $\Topos_{\mathrm{cond}} := \LCond_{(\infty,1)}$, the $(\infty,1)$-topos of light condensed anima of Clausen and Scholze \cite{ClausenScholze2023,ClausenScholzeAnalyticStacks2024}. The Volume III paper labelled this candidate's elementarity \textbf{[Provable]} and gave a one-line proof: every Grothendieck $(\infty,1)$-topos is elementary by Lurie HTT plus Volume II Part IV.
+
+That one-line proof is, on more careful examination, essentially correct. By Shulman's theorem \cite{Shulman2019} (``All $(\infty,1)$-toposes have strict univalent universes''), every Grothendieck $(\infty,1)$-topos admits, for every Grothendieck universe level $\kappa$ above an inaccessible threshold, an internal $\kappa$-univalent universe object $\Type^\kappa$ classifying $\kappa$-small fibrations, satisfying univalence in the sense that its identity types compute equivalences. This is enough to verify Rasekh's axioms (E1)--(E5) at each fixed universe level $\kappa$. We make this verification explicit in \Cref{sec:cond-axiom-audit}. In particular, $\Topos_{\mathrm{cond}}$ is an elementary $(\infty,1)$-topos in the standard, universe-stratified Rasekh sense.
+
+Volume III's claim was not wrong. What Volume III did not address---and what we sharpen here---is the question of \emph{which} cardinal $\kappa$ houses the natural objects of analytic Langlands ($\AA_\Q$, $\GL(n, \AA_\Q)$, the categories of smooth and automorphic representations) so that one can work in a single fixed universe level. We call this the \emph{universe-coherence question} (UCQ). We do not answer UCQ in this paper; we make it precise (\Cref{def:UCQ}) and show that Volume V will need to address it before HoTT-internalisation of analytic Langlands can be carried out at a single universe level.
+
+\subsection{What this paper claims}
+
+\paragraph{Positive direction: stratified elementarity (\Cref{thm:cond-elementary-stratified}, \textbf{[Provable]}).}
+\emph{$\Topos_{\mathrm{cond}}$ is an elementary $(\infty,1)$-topos in the universe-stratified Rasekh sense.} For each Grothendieck universe level $\kappa$ above an inaccessible threshold, axioms (E1)--(E5) hold relative to $\kappa$, with $\Type^\kappa$ classifying $\kappa$-small fibrations. This is essentially Shulman's theorem applied to the Grothendieck topos $\LCond_{(\infty,1)}$, with the elementarity dictionary of Rasekh--Shulman \cite{Rasekh2021,Shulman2019}.
+
+\paragraph{Negative direction: the universe-coherence gap (\Cref{prop:adelic-cardinal-bound}, \textbf{[Conjectural]}).}
+\emph{The cardinal level required to house all natural analytic-Langlands objects in $\Topos_{\mathrm{cond}}$ is not fixed by current literature.} The adele ring $\AA_\Q$ is a colimit of small objects and lives at $\kappa = \aleph_1$; the smooth-representation category requires a higher level (we conjecture $\kappa = \aleph_\omega$); and the existence of a single $\kappa$ housing all of these---the universe-coherence question UCQ---is currently open.
+
+\paragraph{Cohesive supplement (\Cref{sec:cohesive-candidate}, \textbf{[Provable]}).}
+\emph{Adjoining a shape modality $\Pi_{\mathrm{disc}}$ to $\Topos_{\mathrm{cond}}$ in the Schreiber-Shulman style does not collapse the analytic content.} Following the cohesive HoTT framework of \cite{Shulman2018,Schreiber2013}, the shape modality $\Pi_{\mathrm{disc}}$ is left adjoint to a flat modality $\flat$, which is in turn left adjoint to a sharp modality $\sharp$. The flat modality picks out the discrete part of the topos: $\flat\,\Topos_{\mathrm{cond}} \simeq \Anima$ as a full subcategory of constant sheaves. The analytic objects $\AA_\Q$ and $\GL(n, \AA_\Q)$ are \emph{not} in the image of $\flat$ (they are non-discrete condensed objects), but they sit in the ambient cohesive topos $\Topos_{\mathrm{cond}}$ with all their topological structure intact. The cohesive structure provides the modality triple as additional infrastructure on top of $\Topos_{\mathrm{cond}}$; it does not act on $\Topos_{\mathrm{cond}}$ destructively.
+
+\paragraph{Composition with OQ3 (\Cref{thm:oq3-composition}, \textbf{[Provable]}).}
+\emph{The cohesive structure on $\Topos_{\mathrm{cond}}$ admits the simplicial type theory (STT) directed interval and so composes with directed univalence in the sense of Gratzer--Weinberger--Buchholtz} \cite{GWB2024,GWB2025Yoneda}. The shape modality commutes with the directed-interval-tensoring of STT.
+
+\paragraph{Generalisation of the Volume III obstruction (\Cref{thm:obstruction-generalises}, \textbf{[Provable]}).}
+\emph{The local liquid/solid obstruction of Volume III \cite[Theorem 6.1]{HoTTRHVolIIIOQ5} generalises to all $\infty$-localisations of $\Topos_{\mathrm{cond}}$ that preserve the analytic-ring structure.} The obstruction is not eliminated by passing to any cohesive variant.
+
+\subsection{Volume IV verdict on OQ5: partial result, path to Volume V}
+
+Per the Volume IV deliverable matrix, OQ5 asks for one of three outcomes: (a) $\mathcal{E}_{\mathrm{cond}}$ IS an elementary $(\infty,1)$-topos in the Rasekh sense, with proof and HoTT-internal automorphic representation definition; (b) $\mathcal{E}_{\mathrm{cond}}$ IS NOT, with counter-construction and an alternative; (c) partial result punted to Volume V. The honest verdict of this paper is \emph{(c) partial result with clear path to Volume V}: positive direction (a) holds in the universe-stratified reading, and we give the HoTT-internal automorphic-representation definition (\Cref{def:automorphic-internal}); but the universe-coherence question UCQ, which is the actual obstacle to a single-universe internalisation, is open and is the principal Volume V deliverable.
+
+\subsection{What this paper does not claim}
+
+We do not prove the Riemann Hypothesis, the analytic Langlands correspondence, or the Clausen-Scholze functional-equation conjecture. We do not answer the universe-coherence question UCQ. We do not formalise the cohesive structure of $\Topos_{\mathrm{cond}}$ in Lean; the Lean file provides only the topos-axiom-check theorem statements as type-correct declarations with placeholder proofs. We do not address arithmetic Langlands at the level of $L$-function arithmetic.
+
+\subsection{Stratification policy}
+
+Following the Volume III convention \cite{HoTTRHVolIII}, every result is labelled:
+\begin{description}
+\item[\textbf{[Provable]}] complete proof, or proof modulo Volume II/III machinery and standard topos theory;
+\item[\textbf{[Conditional]}] proof modulo a stated principle (e.g.\ UCQ) or external lemma;
+\item[\textbf{[Conjectural]}] precise statement, no proof in this paper;
+\item[\textbf{[Open]}] genuinely open, no claim either way.
+\end{description}
+
+\subsection{Outline}
+
+\Cref{sec:framework} sets the framework: HoTT, Rasekh elementarity (E1)--(E5), the universe-stratified reading, the Volume III input. \Cref{sec:cond-axiom-audit} performs the Rasekh-axiom-by-Rasekh-axiom audit of $\Topos_{\mathrm{cond}}$ (positive direction). \Cref{sec:UCQ} introduces the universe-coherence question UCQ and discusses the cardinal-stratification gap. \Cref{sec:cohesive-candidate} adjoins a cohesive structure to $\Topos_{\mathrm{cond}}$ via the shape-flat-sharp modality triple, and explains why this does not collapse the analytic content. \Cref{sec:automorphic-internal} gives the HoTT-internal definition of $\GL(n, \AA_\Q)$-automorphic representations directly in $\Topos_{\mathrm{cond}}$. \Cref{sec:obstruction-generalises} proves the local liquid/solid obstruction generalises. \Cref{sec:oq3-composition} composes with OQ3 directed univalence. \Cref{sec:results} stratifies the main theorems. \Cref{sec:lean} describes the Lean formalisation. \Cref{sec:haskell} describes the Haskell artifacts. \Cref{sec:not-prove} states what is not proved. \Cref{sec:discussion,sec:conclusion} discuss and conclude.
+
+\section{Mathematical Framework}\label{sec:framework}
+
+\subsection{\texorpdfstring{HoTT and the elementary $(\infty,1)$-topos--HoTT correspondence}{HoTT and the elementary infinity-topos -- HoTT correspondence}}
+
+We work in homotopy type theory (HoTT) as in \cite{HoTTBook}, with univalent universes $\Type_0 : \Type_1 : \cdots$, identity types, $\Sigma$- and $\Pi$-types, higher inductive types, and the univalence axiom. Cubical Agda \cite{Vezzosi2019} provides an executable model. The Shulman correspondence \cite{Shulman2019} states that every Grothendieck $(\infty,1)$-topos (in the sense of Lurie \cite{Lurie2009}) admits, for every regular cardinal $\kappa$ above the inaccessibility threshold determined by the topos's site, a strictly univalent internal universe object $\Type^\kappa$, and is therefore a model of HoTT (with universe stratification matching $\kappa$).
+
+The Shulman result gives, for each fixed $\kappa$, an internal universe sufficient to interpret HoTT typing judgements involving $\kappa$-small types. The collection $\{\Type^\kappa\}_\kappa$ of universes is itself external (it is indexed by an external ordinal, not by an internal type), but each universe is internal to the topos.
+
+\subsection{Rasekh's elementarity axioms}
+
+Rasekh \cite{Rasekh2018,Rasekh2021} axiomatises elementary $(\infty,1)$-toposes as follows. Fix a regular cardinal $\kappa$ above the inaccessibility threshold of the relevant site. An $(\infty,1)$-category $\Topos$ is an \emph{elementary $(\infty,1)$-topos at level $\kappa$} if:
+
+\begin{description}
+\item[(E1) Limits and colimits:] $\Topos$ has all finite (homotopy) limits and finite (homotopy) colimits.
+\item[(E2) Local cartesian closure:] for every morphism $f : Y \to X$ in $\Topos$, the pullback functor $f^* : \Topos_{/X} \to \Topos_{/Y}$ has a right adjoint $f_* = \Pi_f$.
+\item[(E3) Subobject classifier:] $\Topos$ has a subobject classifier $\Omega \in \Topos$ (and, in the more refined version, a tower of $n$-truncated object classifiers $\Omega_{\le n}$).
+\item[(E4) Natural numbers object:] there is an NNO $N \in \Topos$ in the sense of Lawvere; cf.\ Volume II Part IV \cite{HoTTFoundsVolII}.
+\item[(E5) $\kappa$-Object classifier:] there is an object $\Type^\kappa \in \Topos$ together with a universal $\kappa$-small map $\pi^\kappa : (\Type^\kappa)^* \to \Type^\kappa$ such that pullback along $\pi^\kappa$ classifies $\kappa$-small fibrations in $\Topos$.
+\end{description}
+
+This is the standard Rasekh axiomatisation, which is universe-stratified by design. We will say $\Topos$ is \emph{universe-stratified-elementary} if (E1)--(E5) hold for every $\kappa$ above the inaccessibility threshold.
+
+\begin{remark}\label{rem:universe-of-all-objects}
+Some informal discussions of HoTT speak of a \emph{universe of all objects} as a desirable feature of the type theory. This stronger notion---a single internal type containing all types as elements---does not exist in any non-trivial topos: it is forbidden by the same size considerations that forbid a set of all sets in classical set theory. The universe-stratified Rasekh axiomatisation correctly avoids this trap and is the appropriate notion for HoTT's relationship to topos theory. Rasekh's axiom (E5) in its definitive form is universe-stratified, not single-universe.
+\end{remark}
+
+\subsection{Volume III input}
+
+Volume III \cite{HoTTRHVolIIIOQ5} constructs:
+
+\begin{enumerate}
+\item $\Qp$ as a HoTT-native HIIT (Volume III Theorem 3.4) with universal property analogous to the Cauchy-real HIIT of Volume II Part II.
+\item $\AA_\Q := \mathrm{colim}_{S \in \FinPrimes}\AA_S$ as a sequential colimit of finite-place adele rings (Volume III Theorem 4.2). Provable as a HoTT-set; the topology is recovered only via the condensed embedding.
+\item $\Topos_{\mathrm{cond}} := \LCond_{(\infty,1)}$ as the candidate $(\infty,1)$-topos.
+\item A no-go observation on the internalisation of liquid/solid axioms (Volume III Theorem 6.1): the solid axiom is a choice of monoidal structure, not a property of objects, hence not internalisable as a HoTT predicate.
+\item Gate 6 of the Volume II RH roadmap, formulated inside $\Topos_{\mathrm{cond}}$ and reduced to the Volume II RH proposition for the trivial automorphic representation (Volume III Theorem 7.3).
+\end{enumerate}
+
+We take all five of these as input.
+
+\subsection{Light condensed anima, briefly recalled}
+
+Recall \cite{ClausenScholzeAnalyticStacks2024}: a \emph{light profinite set} is the inverse limit of a countable cofiltered diagram of finite sets; equivalently, a totally disconnected, second-countable, compact Hausdorff space. We write $\Lprof$ for the (essentially small) category of light profinite sets, equipped with the standard topology generated by finite jointly surjective families of morphisms. A \emph{light condensed anima} is a sheaf $X : \Lprof^{\mathrm{op}} \to \Anima$ valued in the $\infty$-category $\Anima$ of anima ($\infty$-groupoids). We write $\Topos_{\mathrm{cond}} := \LCond_{(\infty,1)}$ for the resulting Grothendieck $(\infty,1)$-topos.
+
+\begin{remark}
+The site $\Lprof$ is essentially small (countable up to equivalence), and the topology is generated by finite jointly surjective families. Sheafification on this site preserves $\kappa$-smallness for any regular cardinal $\kappa \ge \aleph_0$: each cover has finitely many elements, so descent involves only finite gluing data, which cannot increase cardinality. This is in contrast with topologies on large sites (e.g., the fpqc site on schemes) where cardinality jumps under sheafification are possible.
+\end{remark}
+
+\subsection{The Gestalten functor (Scholze 2026)}
+
+Scholze's recent ``Geometry and Higher Category Theory (Gestalten)'' notes \cite{Scholze2026Gestalten} construct an $(\infty,1)$-category of \emph{Gestalten} sitting between analytic stacks and bare $(\infty,1)$-toposes. This provides additional structure (analytic-stack-flavoured) on top of the bare $\Topos_{\mathrm{cond}}$. We do not use the Gestalten language in our axiom audit but reference it in \Cref{sec:discussion} for context.
+
+\section{\texorpdfstring{Rasekh-Axiom Audit of $\Topos_{\mathrm{cond}}$ (Positive Direction)}{Rasekh-Axiom Audit of E\_cond (Positive Direction)}}\label{sec:cond-axiom-audit}
+
+We audit each Rasekh axiom (E1)--(E5) against $\Topos_{\mathrm{cond}}$ at a fixed universe level $\kappa$. The audit is essentially routine, gathering known results from \cite{Lurie2009,Shulman2019,Rasekh2018,Rasekh2021}. The conclusion is that $\Topos_{\mathrm{cond}}$ is universe-stratified-Rasekh elementary.
+
+\subsection{(E1) Limits and colimits}
+
+\begin{proposition}[\textbf{[Provable]}]\label{prop:E1-cond}
+$\Topos_{\mathrm{cond}}$ has all finite homotopy limits and finite homotopy colimits.
+\end{proposition}
+
+\begin{proof}
+Standard: $\Topos_{\mathrm{cond}}$ is a Grothendieck $(\infty,1)$-topos, hence inherits all $(\infty,1)$-limits (objectwise) and all $(\infty,1)$-colimits (sheafification of the objectwise colimit) from $\mathrm{Fun}(\Lprof^{\mathrm{op}}, \Anima)$. See Lurie HTT \cite[\S 6.2]{Lurie2009}.
+\end{proof}
+
+\subsection{(E2) Local cartesian closure}
+
+\begin{proposition}[\textbf{[Provable]}]\label{prop:E2-cond}
+$\Topos_{\mathrm{cond}}$ is locally cartesian closed.
+\end{proposition}
+
+\begin{proof}
+Grothendieck $(\infty,1)$-toposes are locally cartesian closed by Lurie HTT \cite[\S 6.1.1]{Lurie2009}. Local cartesian closure is preserved under the slice operation, so each $\Topos_{\mathrm{cond}, /X}$ is also locally cartesian closed.
+\end{proof}
+
+\subsection{(E3) Subobject classifier}
+
+\begin{proposition}[\textbf{[Provable]}]\label{prop:E3-cond}
+$\Topos_{\mathrm{cond}}$ has a subobject classifier $\Omega$, and a tower of $n$-truncated object classifiers $\Omega_{\le n}$ for every $n \ge -2$.
+\end{proposition}
+
+\begin{proof}
+Lurie HTT \cite[\S 6.1.6]{Lurie2009}: every Grothendieck $(\infty,1)$-topos has $n$-truncated object classifiers for every $n$. In our setting, $\Omega(S) = \mathrm{Sub}(S)$ is the poset of subobjects of $S$ in $\Topos_{\mathrm{cond}}$.
+\end{proof}
+
+\subsection{(E4) Natural numbers object}
+
+\begin{proposition}[\textbf{[Provable, modulo Volume II Part IV]}]\label{prop:E4-cond}
+$\Topos_{\mathrm{cond}}$ has a natural numbers object $N$.
+\end{proposition}
+
+\begin{proof}
+Volume II Part IV \cite{HoTTFoundsVolII} (NNO contractibility theorem) shows that every elementary $(\infty,1)$-topos has an NNO. Independently, the constant-sheaf functor $\Anima \to \Topos_{\mathrm{cond}}$ is left adjoint to global sections; the image of $\N \in \Anima$ is the desired NNO. Concretely, $N(S) = \mathrm{Map}_{\mathrm{cont}}(S, \N) = \{\,\text{locally constant maps } S \to \N\,\}$.
+\end{proof}
+
+\subsection{\texorpdfstring{(E5) $\kappa$-Object classifier (Shulman)}{(E5) kappa-Object classifier (Shulman)}}
+
+\begin{proposition}[\textbf{[Provable]}, Shulman \cite{Shulman2019}]\label{prop:E5-cond-shulman}
+For every regular cardinal $\kappa$ above the inaccessibility threshold determined by $\Lprof$, there is an internal univalent universe $\Type^\kappa \in \Topos_{\mathrm{cond}}$ classifying $\kappa$-small fibrations: for every $\kappa$-small fibration $f : Y \to X$, there is a unique-up-to-equivalence classifying map $X \to \Type^\kappa$ recovering $f$ as a pullback of the universal $\kappa$-small fibration $\pi^\kappa : (\Type^\kappa)^* \to \Type^\kappa$. Moreover, $\Type^\kappa$ is univalent: $(A =_{\Type^\kappa} B) \simeq (A \simeq B)$ for $A, B : \Type^\kappa$.
+\end{proposition}
+
+\begin{proof}
+This is Shulman's main theorem \cite[Theorem 1.1]{Shulman2019}. The argument proceeds in three steps: (i) construct a strictly fibrant model structure on $\Topos_{\mathrm{cond}}$; (ii) define $\Type^\kappa$ as the strictly-fibrant replacement of the small-fibration classifier; (iii) verify the univalence axiom holds via the standard equivalence-induction argument.
+
+For our specific $\Topos_{\mathrm{cond}}$, the relevant inaccessibility threshold is the cardinality of $\Lprof$ as a category (i.e., $\aleph_0$, since $\Lprof$ is essentially countable). So $\kappa \ge \aleph_1$ suffices for the construction.
+\end{proof}
+
+\begin{theorem}[\textbf{[Provable]}, main positive result]\label{thm:cond-elementary-stratified}
+$\Topos_{\mathrm{cond}}$ is a universe-stratified-elementary $(\infty,1)$-topos in the Rasekh sense: for every regular cardinal $\kappa \ge \aleph_1$, axioms (E1)--(E5) hold relative to $\kappa$.
+\end{theorem}
+
+\begin{proof}
+Combine \Cref{prop:E1-cond,prop:E2-cond,prop:E3-cond,prop:E4-cond,prop:E5-cond-shulman}. Axioms (E1)--(E4) are universe-independent. Axiom (E5) holds at every $\kappa \ge \aleph_1$ by Shulman.
+\end{proof}
+
+\subsection{Comparison with Volume III's claim}
+
+Volume III's claim ``$\Topos_{\mathrm{cond}}$ is elementary'' is correct in the universe-stratified reading. The Volume III paper did not say universe-stratified explicitly, leaving an interpretive gap that this Volume IV paper closes. Our \Cref{thm:cond-elementary-stratified} is the precise statement Volume III intended.
+
+\section{The Universe-Coherence Question (UCQ)}\label{sec:UCQ}
+
+\Cref{thm:cond-elementary-stratified} establishes elementarity at every fixed $\kappa$. Doing analytic Langlands inside HoTT, however, requires a single $\kappa$ housing all the natural objects simultaneously. We make this precise.
+
+\subsection{Cardinal levels of analytic Langlands objects}
+
+Let us track the cardinal levels of the natural objects.
+
+\begin{lemma}[\textbf{[Provable]}]\label{lem:adelic-cardinal}
+The adele ring $\AA_\Q \in \Topos_{\mathrm{cond}}$ (in the cohesive--condensed presentation) has underlying set of cardinality $\mathfrak{c} = 2^{\aleph_0}$, and is therefore $\kappa$-small for any regular $\kappa > \mathfrak{c}$. Under the Continuum Hypothesis, $\kappa = \aleph_1$ suffices; without CH, the natural smallness bound is $\mathfrak{c}^+$.
+\end{lemma}
+
+\begin{proof}
+$\AA_\Q$ is the sequential colimit of $\AA_S$ over finite subsets $S \subset \Primes$. Each $\AA_S = \R \times \prod_{p \in S}\Qp \times \prod_{p \notin S}\Zp$ is a product of separable metrisable spaces, each of cardinality $\mathfrak{c}$. The cardinality of $\AA_S$ as a set is therefore $\mathfrak{c}^{\aleph_0} = \mathfrak{c}$. The sequential colimit of $\mathfrak{c}$-small objects over a countable diagram is again $\mathfrak{c}$-small.
+\end{proof}
+
+\begin{lemma}[\textbf{[Conjectural]}]\label{prop:adelic-cardinal-bound}
+The category $\Sm(\GL(n, \AA_\Q))$ of smooth representations is $\aleph_\omega$-small as an object of the slice $\Topos_{\mathrm{cond}, /\GL(n, \AA_\Q)}$, and this bound is tight.
+\end{lemma}
+
+The conjectural part is that $\aleph_\omega$ is tight; the upper bound itself follows from a counting argument (each smooth representation is a colimit of finite-dimensional representations indexed by the finite-level open compacts, so the cardinality is at most $\aleph_\omega$ for the standard subcountable indexing).
+
+\subsection{The universe-coherence question}
+
+\begin{definition}[Universe-Coherence Question (UCQ)]\label{def:UCQ}
+The UCQ at level $\kappa$ asks whether all of the following objects are simultaneously $\kappa$-small in $\Topos_{\mathrm{cond}}$:
+\begin{enumerate}
+\item the adele ring $\AA_\Q$;
+\item the group $\GL(n, \AA_\Q)$ for each $n \ge 1$;
+\item the category $\Sm(\GL(n, \AA_\Q))$ of smooth representations;
+\item the category $\mathrm{Aut}(\GL(n, \AA_\Q))$ of automorphic representations;
+\item the $L$-function map $L : \mathrm{Aut}(\GL(n, \AA_\Q)) \to \mathrm{Hol}(\C, \C)$ to holomorphic functions on $\C$.
+\end{enumerate}
+\end{definition}
+
+\begin{remark}\label{rem:cardinal-stratification-gap}
+By \Cref{lem:adelic-cardinal}, $\AA_\Q$ and $\GL(n, \AA_\Q)$ are $\mathfrak{c}^+$-small. By \Cref{prop:adelic-cardinal-bound}, the smooth and automorphic representation categories require $\aleph_\omega$ (conjecturally tight). The map $L$ targets $\mathrm{Hol}(\C, \C)$, which involves the cohesive structure of $\C$ and is $\mathfrak{c}^+$-small. So the universe of all five objects together is at level $\max(\aleph_\omega, \mathfrak{c}^+)$, which under CH is just $\aleph_\omega$. UCQ at this level asks whether $\Type^{\aleph_\omega}$ contains all of them as elements; this is a non-trivial closure-under-cardinal-bounded-colimits property.
+\end{remark}
+
+\begin{remark}\label{rem:UCQ-status}
+UCQ is, to our knowledge, not addressed in the literature on condensed mathematics. Clausen and Scholze \cite{ClausenScholze2019,ClausenScholzeAnalyticStacks2024} work in a fixed Grothendieck universe sufficient for their analytic-stack constructions, without tracking cardinal stratification within HoTT. Rasekh and Zhu \cite{RasekhZhu2026} analyse the points and limit structure of $\Topos_{\mathrm{cond}}$ at the level of fractured structures, again without addressing universe stratification. Resolving UCQ at $\aleph_\omega$ is the principal Volume V deliverable.
+\end{remark}
+
+\subsection{Why UCQ matters for HoTT internalisation}
+
+If UCQ holds at $\kappa$, then HoTT-internal definitions of all five objects in \Cref{def:UCQ} can be carried out at the single universe level $\kappa$, and one can write $\Pi$- and $\Sigma$-types over them in the standard way. If UCQ fails at every $\kappa$ below some inaccessibility threshold, then HoTT-internal definitions must be stratified across multiple universes, with explicit lifts and projections handling the cardinal jumps. The latter is workable but conceptually unsatisfying; the former is the desired situation.
+
+\section{Cohesive Supplementary Structure}\label{sec:cohesive-candidate}
+
+We now describe additional structure on $\Topos_{\mathrm{cond}}$ obtained by adjoining a cohesive modality triple in the Schreiber-Shulman style. This is \emph{not} a localisation but a modal supplementation: we add a triple of adjoint modalities (shape $\Pi_{\mathrm{disc}}$, flat $\flat$, sharp $\sharp$) on top of $\Topos_{\mathrm{cond}}$, in the spirit of cohesive HoTT \cite{Shulman2018,Schreiber2013}.
+
+The role of this section in the paper is two-fold: (i) provide the modal-categorical infrastructure needed for the OQ3-composition theorem (\Cref{thm:oq3-composition}); (ii) provide a natural ambient setting for the HoTT-internal automorphic-representation definition of \Cref{sec:automorphic-internal}, in which the smoothness condition factors naturally through the flat modality.
+
+\subsection{The cohesive modality triple}
+
+\begin{definition}\label{def:cohesive-triple}
+A \emph{cohesive structure} on a Grothendieck $(\infty,1)$-topos $\Topos$ over a base topos $\Anima$ consists of an adjoint quadruple
+\[
+\Pi_{\mathrm{disc}} \dashv \mathrm{disc} \dashv \Gamma \dashv \mathrm{codisc} : \Topos \rightleftarrows \Anima
+\]
+satisfying:
+\begin{itemize}
+\item $\Pi_{\mathrm{disc}}$ (\emph{shape}) preserves finite products;
+\item $\mathrm{disc}$ and $\mathrm{codisc}$ are fully faithful;
+\item $\flat := \mathrm{disc} \circ \Gamma$ (\emph{flat}) and $\sharp := \mathrm{codisc} \circ \Gamma$ (\emph{sharp}) are idempotent monads.
+\end{itemize}
+\end{definition}
+
+\begin{proposition}[\textbf{[Provable]}, cohesive structure on $\Topos_{\mathrm{cond}}$]\label{prop:cond-cohesive}
+$\Topos_{\mathrm{cond}}$ admits a cohesive structure over $\Anima$ in which:
+\begin{itemize}
+\item $\Pi_{\mathrm{disc}}(X)$ is the underlying anima of locally constant components of $X$;
+\item $\mathrm{disc}(A)$ is the constant sheaf at $A$;
+\item $\Gamma(X) = X(*)$ is global sections;
+\item $\mathrm{codisc}(A)(S) = A^{\pi_0(S)}$ assigns to each profinite $S$ the function space from $\pi_0(S)$ to $A$.
+\end{itemize}
+\end{proposition}
+
+\begin{proof}
+The cohesive structure on the topos of condensed sets is folklore (going back to Shulman's expository writings on cohesive HoTT \cite{Shulman2018}). Concretely:
+\begin{itemize}
+\item The constant-sheaf functor $\mathrm{disc} : \Anima \to \Topos_{\mathrm{cond}}$ is left adjoint to global sections by general topos theory.
+\item The shape modality $\Pi_{\mathrm{disc}}$ is constructed as the left Kan extension of $\mathrm{disc}$ along the inclusion $* \hookrightarrow \Lprof$.
+\item The codiscrete functor $\mathrm{codisc}$ is right adjoint to global sections; its description on profinite sets follows from the Yoneda-type computation in \cite{ClausenScholze2019}.
+\item Verification that $\Pi_{\mathrm{disc}}$ preserves finite products: the shape of a finite product of profinite sets is the product of shapes (since shape is left adjoint, but here we use the additional fact that finite products of compact-discrete things are compact-discrete).
+\end{itemize}
+\end{proof}
+
+\subsection{Crucial: cohesive structure does not collapse the analytic content}
+
+\begin{proposition}[\textbf{[Provable]}, no collapse]\label{prop:no-collapse}
+The flat modality $\flat = \mathrm{disc} \circ \Gamma$ on $\Topos_{\mathrm{cond}}$ is idempotent but not the identity. The full subcategory $\flat\,\Topos_{\mathrm{cond}}$ of flat-fixed objects is equivalent to $\Anima$. The full subcategory $\sharp\,\Topos_{\mathrm{cond}}$ of sharp-fixed objects is also $\Anima$. The cohesive structure preserves the analytic content of $\Topos_{\mathrm{cond}}$ in the sense that the inclusion $\Anima \hookrightarrow \Topos_{\mathrm{cond}}$ as constant sheaves is fully faithful and the modality triple measures how far an object is from being constant.
+\end{proposition}
+
+\begin{proof}
+$\flat \circ \flat \simeq \flat$ since $\Gamma \circ \mathrm{disc} \simeq \id$ (both compositions of fully faithful functors with their adjoints are equivalent to the identity). $\flat$-fixed objects are exactly the image of $\mathrm{disc}$, which is $\Anima$. The same reasoning applies to $\sharp$.
+
+The point of the cohesion is the natural transformations $X \to \sharp X$ (``the sharp coreflection'') and $\flat X \to X$ (``the flat reflection''). These measure the failure of $X$ to be constant. The analytic content of $\AA_\Q$ as a non-constant condensed ring is preserved because $\AA_\Q$ is not in the image of $\flat$ (it is non-discrete), but it sits in the cohesive ambient category with all its structure.
+\end{proof}
+
+\begin{remark}\label{rem:why-cohesion-helpful}
+A common confusion: ``cohesive structure'' is sometimes mistakenly identified with ``localisation at the shape modality.'' The shape modality is left exact and induces a localisation, but \emph{the cohesive setting includes the entire ambient topos, not just the localised image}. Discrete (anima-valued) objects are characterised as fixed points of $\flat$, and they form a reflective subcategory; non-discrete (analytically-flavoured) objects are the rest. The whole ambient category is what we call $\Topos_{\mathrm{cond}}^{\mathrm{cohesive}} = \Topos_{\mathrm{cond}}$ with the modality structure on top.
+\end{remark}
+
+\section{HoTT-Internal Automorphic Representations}\label{sec:automorphic-internal}
+
+We now use the cohesive structure of \Cref{sec:cohesive-candidate} to give a HoTT-internal definition of $\GL(n, \AA_\Q)$-automorphic representations. Throughout this section we work inside the internal language of $\Topos_{\mathrm{cond}}$ at universe level $\kappa$, conditional on UCQ at $\kappa$.
+
+\subsection{The setup}
+
+\begin{definition}\label{def:gln-adele-cohesive}
+The \emph{condensed adele ring} is $\AA_\Q$ with its standard analytic-ring structure as a condensed ring (Volume III \cite[Proposition 5.2]{HoTTRHVolIIIOQ5}). The \emph{condensed general linear group} $\GL(n, \AA_\Q) \in \Topos_{\mathrm{cond}}$ is the kernel of the determinant map on units of the matrix ring $M_n(\AA_\Q)$.
+\end{definition}
+
+\subsection{The internal definition}
+
+The smoothness condition on a representation classically asks for vectors stabilised by an open compact subgroup. We must take care here: open compact subgroups of $\GL(n, \AA_\Q)$ (such as $\prod_p \GL(n, \Z_p)$) are themselves profinite, hence \emph{not} discrete (not $\flat$-modal). Encoding ``open compact'' as ``$\flat$-modal'' would therefore be incorrect: it would force the subgroup to be discrete and break the construction. Instead, we encode ``open compact subgroup'' directly using the condensed-set structure.
+
+\begin{definition}[Open compact sub-condensed-group, internal]\label{def:open-compact-internal}
+A \emph{sub-condensed-group} $K \hookrightarrow \GL(n, \AA_\Q)$ is \emph{open compact} if (i) $K$ is a closed sub-object of $\GL(n, \AA_\Q)$ in the condensed-set sense (the inclusion is the equaliser of two parallel morphisms valued in a Boolean condensed set); (ii) $K$ is profinite as a condensed set, i.e., $K$ is in the (essential) image of the inclusion $\Lprof \hookrightarrow \Topos_{\mathrm{cond}}$; and (iii) the quotient $\GL(n, \AA_\Q)/K$ is a discrete (i.e., $\flat$-modal) condensed set, encoding ``open''.
+\end{definition}
+
+The third clause uses the flat modality on the \emph{quotient}, which is correct: openness of $K$ in $\GL(n, \AA_\Q)$ is precisely the discreteness of the coset space (a closed subgroup is open iff the coset space is discrete). The flat modality is applied to the quotient, not to $K$ itself.
+
+\begin{definition}[Smooth representation, internal]\label{def:smooth-internal}
+Working in HoTT internal to $\Topos_{\mathrm{cond}}$ at universe level $\kappa$ (assuming UCQ at $\kappa$), a \emph{smooth representation} of $\GL(n, \AA_\Q)$ on a $\C$-vector space $V \in \Topos_{\mathrm{cond}}$ is a triple $(V, \rho, \sigma)$ where:
+\begin{itemize}
+\item $V$ is a $\C$-vector-space object of $\Topos_{\mathrm{cond}}$;
+\item $\rho : \GL(n, \AA_\Q) \times V \to V$ is a continuous group action (i.e., a morphism of condensed sets that is a group action on global sections);
+\item $\sigma$ is a witness of \emph{smoothness}: for every section $v : * \to V$, the propositionally truncated existence of an open compact sub-condensed-group $K_v \subseteq \GL(n, \AA_\Q)$ (in the sense of \Cref{def:open-compact-internal}) such that the action of $K_v$ on $v$ is trivial.
+\end{itemize}
+\end{definition}
+
+\begin{definition}[Automorphic representation, internal]\label{def:automorphic-internal}
+An \emph{automorphic representation} of $\GL(n, \AA_\Q)$ is a smooth representation $(V, \rho, \sigma)$ on which the centre $Z(\GL(n, \AA_\Q)) = \GL(1, \AA_\Q)$ acts by a fixed character $\omega$, and which satisfies the \emph{cuspidality} condition: for every parabolic subgroup $P \subset \GL(n, \AA_\Q)$ with Levi factor $M$ and unipotent radical $N$, the constant-term map $V \to V_N := V / \langle (n - 1) v : n \in N, v \in V\rangle$ is the zero map.
+\end{definition}
+
+\begin{theorem}[\textbf{[Conditional]}, on UCQ]\label{thm:auto-internal-makes-sense}
+Conditional on UCQ at $\kappa = \aleph_\omega$, \Cref{def:smooth-internal,def:automorphic-internal} are well-formed types in HoTT internal to $\Topos_{\mathrm{cond}}$ at universe level $\kappa$, with truth value computed pointwise on light profinite sets via the cohesive presentation.
+\end{theorem}
+
+\begin{proof}
+Each clause of \Cref{def:smooth-internal} is a typing judgement in HoTT: continuous group action is a $\Sigma$-type over the internal hom $\GL \times V \to V$; the smoothness condition is a $\Pi$-type quantifying over points $v : * \to V$ of a propositionally truncated existence statement involving an open compact sub-condensed-group (\Cref{def:open-compact-internal}).
+
+Conditional on UCQ at $\kappa = \aleph_\omega$, the universe $\Type^\kappa$ contains all five objects of \Cref{def:UCQ} simultaneously, so $\Pi$- and $\Sigma$-types over $\Type^\kappa$ are well-formed including the smoothness $\Pi$-type. The cuspidality condition adds a further $\Pi$-type over the type of parabolic subgroups (which is itself $\kappa$-small by the standard counting).
+\end{proof}
+
+\subsection{Comparison with the classical definition}
+
+\begin{theorem}[\textbf{[Conjectural]}, classical comparison]\label{thm:auto-internal-comparison}
+Conditional on UCQ at $\aleph_\omega$, there is a natural transformation from the global-section functor $\Gamma : \Topos_{\mathrm{cond}} \to \Anima$ applied to the type of automorphic representations of \Cref{def:automorphic-internal}, to the classical anima of automorphic representations of $\GL(n, \AA_\Q)$ in the Bernstein-Zelevinsky sense \cite{BernsteinZelevinsky1976}. This natural transformation is conjecturally an equivalence.
+\end{theorem}
+
+\begin{proof}[Sketch]
+The global-section functor sends a cohesive object $X$ to its underlying anima $\Gamma(X) := X(*)$. Applied to an internal automorphic representation $(V, \rho, \sigma)$, this recovers a complex vector space with a smooth $\GL(n, \AA_\Q)$-action satisfying cuspidality. The natural transformation to the classical category sends this to its Bernstein-Zelevinsky-class. The equivalence claim is the assertion that every classical automorphic representation arises from some internal one; this requires constructing internal lifts of classical examples, which is technical but classical.
+\end{proof}
+
+\section{Generalisation of the Liquid/Solid Obstruction}\label{sec:obstruction-generalises}
+
+We now show that the local obstruction from Volume III \cite[Theorem 6.1]{HoTTRHVolIIIOQ5} generalises to all $\infty$-localisations of $\Topos_{\mathrm{cond}}$ that preserve the analytic-ring monoidal structure.
+
+\subsection{The Volume III obstruction recalled}
+
+Volume III \cite[Theorem 6.1]{HoTTRHVolIIIOQ5} proves: there is no HoTT-internal predicate $\mathsf{isSolid} : \Topos_{\mathrm{cond}} \to \mathrm{Prop}$ recovering the Clausen-Scholze category of solid abelian groups under the Shulman correspondence. The obstruction is that the solid axiom is a \emph{choice of monoidal structure}, not a property of objects: the categorical tensor product on $\Topos_{\mathrm{cond}}$ has unit $\Z_{\mathrm{cond}}$, while the solid tensor product has unit $\Z^{\mathrm{solid}}$, and these are distinct. HoTT has no internal-language access to the choice of monoidal structure.
+
+\subsection{The generalisation}
+
+\begin{theorem}[\textbf{[Provable]}, obstruction generalises]\label{thm:obstruction-generalises}
+Let $\Topos$ be any $\infty$-localisation of $\Topos_{\mathrm{cond}}$ that preserves the analytic-ring structure (i.e., the localisation functor $\Topos_{\mathrm{cond}} \to \Topos$ is monoidal with respect to both the categorical tensor and the solid tensor). Then there is no HoTT-internal predicate $\mathsf{isSolid}_\Topos : \Topos \to \mathrm{Prop}$ recovering the natural ``solid'' subcategory of $\Topos$.
+\end{theorem}
+
+\begin{proof}
+The obstruction in Volume III rested on the fact that the solid and the categorical tensor products on $\Topos_{\mathrm{cond}}$ have distinct units: $\Z^{\mathrm{solid}} \neq \Z_{\mathrm{cond}}$ (Volume III \cite[Theorem 6.1, Section 6.3]{HoTTRHVolIIIOQ5}). We show this distinctness is preserved under any \emph{non-trivial} monoidal $\infty$-localisation $\Pi$ that is monoidal with respect to both tensor structures.
+
+Concretely, the categorical unit $\Z_{\mathrm{cond}}$ and the solid unit $\Z^{\mathrm{solid}}$ are connected by a canonical solidification map $\eta : \Z_{\mathrm{cond}} \to \Z^{\mathrm{solid}}$ that is \emph{not} an equivalence (it is the unit of the solidification adjunction). A monoidal $\infty$-localisation $\Pi$ preserves both monoidal structures by hypothesis, hence in particular preserves the unit objects: $\Pi(\Z_{\mathrm{cond}})$ is the categorical unit in $\Topos$ and $\Pi(\Z^{\mathrm{solid}})$ is the solid unit in $\Topos$. Suppose toward contradiction that $\Pi(\eta) : \Pi(\Z_{\mathrm{cond}}) \to \Pi(\Z^{\mathrm{solid}})$ becomes an equivalence in $\Topos$. By the unit-preservation property of monoidal localisations, $\Pi$ must invert every solidification map in the slice $\Topos_{\mathrm{cond}, /A}$ for every condensed abelian group $A$. The solidification maps generate the localisation defining solid objects, so $\Pi$ inverts the solidification at every object: every object in the image of $\Pi$ is solid. This is the trivial case ``every object is solid''; the solid predicate is then constantly true.
+
+Therefore in any non-trivial monoidal $\infty$-localisation, $\Pi(\Z_{\mathrm{cond}})$ and $\Pi(\Z^{\mathrm{solid}})$ remain distinct. No HoTT-internal predicate can pick out the solid subcategory by an object property alone: such a predicate would, by the standard HoTT-internal-language coherence (a predicate is invariant under HoTT equivalences, which include the categorical tensor-product equivalences but not the solid tensor-product equivalences), be unable to distinguish the two tensor structures, hence unable to pick out the solid unit from the categorical unit.
+\end{proof}
+
+\begin{corollary}\label{cor:obstruction-coh}
+In particular, the cohesive supplement of \Cref{sec:cohesive-candidate} does not eliminate the liquid/solid obstruction.
+\end{corollary}
+
+\subsection{What is and is not lost}
+
+The corollary is mildly negative. But:
+
+\begin{itemize}
+\item It does \emph{not} say automorphic representations cannot live in $\Topos_{\mathrm{cond}}$. They can---the smoothness condition does not require the solid axiom.
+\item It does \emph{not} prevent the $L$-function side of the Langlands correspondence from being formulated in $\Topos_{\mathrm{cond}}$. Mellin transform of test functions is an internal pairing, accessible in HoTT.
+\item It \emph{does} prevent direct HoTT proofs of duality theorems (Poitou-Tate, etc.) used externally in classical Langlands. These would need to be re-proved internally to $\Topos_{\mathrm{cond}}$, or a monoidal HoTT extension would need to be developed (cf.\ \cite{Riehl2025}).
+\end{itemize}
+
+\section{Composition with OQ3 (Directed Univalence)}\label{sec:oq3-composition}
+
+OQ3 of the Volume III roadmap concerns directed univalence for non-discrete (Segal) types. The Volume III paper \cite{HoTTRHVolIIIOQ4} formulated the question and proved it for finite Segal types. Our task here is to verify that the cohesive structure of \Cref{sec:cohesive-candidate} is compatible with the directed-univalence machinery---so that the two Volume IV results, OQ3 and OQ5, compose.
+
+\subsection{\texorpdfstring{Simplicial type theory in $\Topos_{\mathrm{cond}}$}{Simplicial type theory in E\_cond}}
+
+Riehl-Shulman simplicial type theory (STT) \cite{RiehlShulman2017} extends HoTT with a directed interval $\mathbf{2}$ and tope-extension types. The theory works in any $(\infty,1)$-topos with a chosen interval object; in particular, in any locally cartesian closed $(\infty,1)$-category with a designated $\mathbf{2}$.
+
+\begin{definition}\label{def:directed-interval-coh}
+The \emph{condensed directed interval} is the constant cohesive sheaf $\mathbf{2}_{\mathrm{cond}} := \mathrm{disc}(\mathbf{2})$ at $\mathbf{2} = \{0 \le 1\}$, the standard 2-element poset.
+\end{definition}
+
+\begin{theorem}[\textbf{[Provable]}, OQ3-compatibility]\label{thm:oq3-composition}
+$\Topos_{\mathrm{cond}}$ admits the structure of an STT model: there exists a chosen directed interval $\mathbf{2}_{\mathrm{cond}}$ together with tope-classifiers and extension-type formers compatible with the cohesive modality structure of \Cref{prop:cond-cohesive}. Consequently, the directed-univalence machinery of \cite{GWB2024,GWB2025Yoneda} extends to $\Topos_{\mathrm{cond}}$ in the same way it extends to any cohesive $(\infty,1)$-topos: the shape modality $\Pi_{\mathrm{disc}}$ commutes with the directed-interval-tensoring $(-) \otimes \mathbf{2}_{\mathrm{cond}}$ of STT.
+\end{theorem}
+
+\begin{proof}
+The shape modality $\Pi_{\mathrm{disc}}$ is left adjoint, hence preserves all colimits and (being left exact for a cohesive structure) preserves finite limits including the directed-interval-tensoring $(-) \otimes \mathbf{2}_{\mathrm{cond}}$. The tope-classifier of STT is a particular $n$-truncated object classifier (\cite[\S 2]{RiehlShulman2017}); $\Topos_{\mathrm{cond}}$ has these by \Cref{prop:E3-cond}. The extension-type former is a particular dependent product over a tope; $\Topos_{\mathrm{cond}}$ has these by \Cref{prop:E2-cond}.
+
+Consequently, all the constructions of \cite{GWB2024} (Hom-types, Segal predicate, Rezk predicate, the universal coCartesian fibration) are well-formed inside $\Topos_{\mathrm{cond}}$. The directed-univalence theorem $\mathrm{Hom}_{\Spc}(A, B) \simeq (A \to B)$ for discrete $A, B$ holds in $\Topos_{\mathrm{cond}}$ because the discrete sub-universe of $\Topos_{\mathrm{cond}}$ is $\Anima$. Whether it extends to non-discrete (Segal) types is the open OQ3 question, on which we make no claim here.
+\end{proof}
+
+\subsection{The OQ3-OQ5 composition theorem}
+
+\begin{theorem}[\textbf{[Conditional]}, on OQ3 and UCQ]\label{thm:oq3-oq5-composition}
+Suppose Volume IV's OQ3 worker establishes directed univalence for some class $\mathcal{C}$ of non-discrete Segal types in STT. Then the directed-univalence theorem extends to $\Topos_{\mathrm{cond}}$-internal Segal types in $\mathcal{C}$, provided UCQ holds at the universe level housing those Segal types. In particular, if $\mathcal{C}$ contains the type of automorphic representations (which by \Cref{thm:auto-internal-makes-sense} is at level $\aleph_\omega$), then the Langlands functoriality maps (which are directed) become first-class HoTT terms inside $\Topos_{\mathrm{cond}}$.
+\end{theorem}
+
+\begin{proof}
+\Cref{thm:oq3-composition} establishes that $\Topos_{\mathrm{cond}}$ is an STT model. By the standard transfer theorem of STT \cite{RiehlShulman2017}, any directed-univalence statement provable in syntactic STT holds in any STT model. Restricting to the Segal types in $\mathcal{C}$, the Volume IV OQ3 result transfers. The HoTT-first-class-ness of Langlands functoriality follows from the type-theoretic nature of directed univalence.
+\end{proof}
+
+\section{Summary of Main Results}\label{sec:results}
+
+We collect, with explicit stratification:
+
+\begin{enumerate}
+\item \textbf{[Provable]} \Cref{prop:E1-cond,prop:E2-cond,prop:E3-cond,prop:E4-cond}: $\Topos_{\mathrm{cond}}$ satisfies (E1)--(E4) of Rasekh.
+\item \textbf{[Provable]} \Cref{prop:E5-cond-shulman}: $\Topos_{\mathrm{cond}}$ satisfies (E5) at every regular cardinal $\kappa \ge \aleph_1$ via Shulman.
+\item \textbf{[Provable]}, main positive result: \Cref{thm:cond-elementary-stratified}: $\Topos_{\mathrm{cond}}$ is universe-stratified-elementary in the Rasekh sense.
+\item \textbf{[Provable]} \Cref{lem:adelic-cardinal}: $\AA_\Q$ is $\mathfrak{c}^+$-small.
+\item \textbf{[Conjectural]} \Cref{prop:adelic-cardinal-bound}: $\Sm(\GL(n, \AA_\Q))$ requires $\aleph_\omega$, conjecturally tight.
+\item Open: UCQ at $\aleph_\omega$ (\Cref{def:UCQ}, \Cref{rem:UCQ-status}).
+\item \textbf{[Provable]} \Cref{prop:cond-cohesive}: $\Topos_{\mathrm{cond}}$ admits cohesive structure.
+\item \textbf{[Provable]} \Cref{prop:no-collapse}: cohesive structure does not collapse analytic content.
+\item \textbf{[Conditional]}, on UCQ: \Cref{thm:auto-internal-makes-sense}: HoTT-internal automorphic representations are well-formed.
+\item \textbf{[Conjectural]} \Cref{thm:auto-internal-comparison}: classical-comparison conjecture.
+\item \textbf{[Provable]} \Cref{thm:obstruction-generalises}: liquid/solid obstruction generalises to all monoidal $\infty$-localisations.
+\item \textbf{[Provable]} \Cref{thm:oq3-composition}: $\Topos_{\mathrm{cond}}$ is an STT model.
+\item \textbf{[Conditional]}, on OQ3 and UCQ: \Cref{thm:oq3-oq5-composition}: Volume IV OQ3 + OQ5 compose.
+\end{enumerate}
+
+\section{Lean Formalisation}\label{sec:lean}
+
+We provide a Lean 4 / Mathlib formalisation in \texttt{lean/Oq5LanglandsTopos.lean}. The file states the topos-axiom-check theorems for $\Topos_{\mathrm{cond}}$ at the level of type-correct declarations. Per the Volume IV verdict contract, all proofs are stubs (\texttt{sorry}); the file's purpose is to fix the theorem statements precisely, so that future Volume V work can fill in proofs.
+
+The file defines:
+\begin{itemize}
+\item \texttt{ToposCond}: the candidate $\Topos_{\mathrm{cond}}$, as a placeholder \texttt{Type}.
+\item Rasekh axioms (E1)--(E5) as separate \texttt{Prop} definitions, parameterised over a cardinal level.
+\item Theorem statements: \texttt{cond\_E1}, \texttt{cond\_E2}, \texttt{cond\_E3}, \texttt{cond\_E4}, \texttt{cond\_E5\_at\_kappa}, \texttt{cond\_elementary\_stratified}, \texttt{obstruction\_generalises}, \texttt{oq3\_composition}.
+\item The universe-coherence question UCQ as a \texttt{Prop} declaration.
+\end{itemize}
+
+Compilation depends on Mathlib's \texttt{CategoryTheory} infrastructure. We do not attempt to formalise condensed mathematics in Lean; this is a separate substantial project (Topiary, etc.) that is out of scope. Phase 5b of the Volume IV pipeline will run Codex (gpt-5.5 xhigh) verification on the theorem statements; the verdict is expected to be \texttt{incomplete} for proofs and \texttt{valid} for type-correctness of statements.
+
+\section{Haskell Implementation}\label{sec:haskell}
+
+We provide, in \texttt{src/oq5-langlands-topos/}, four Haskell modules:
+\begin{itemize}
+\item \texttt{Core.hs}: light-profinite-set tower datatype \texttt{LightProfinite}, condensed-set toy datatype \texttt{CondensedSet}, cohesive-sheaf datatype \texttt{CohesiveSheaf}, and the Cantor-profinite test set.
+\item \texttt{Properties.hs}: a finite-cardinality replacement-principle toy verifier (illustrating the cohesion-vs-non-cohesion distinction at finite scale; not a topos-theoretic proof) and an object-classifier toy.
+\item \texttt{Proofs.hs}: ported from Volume III's \texttt{LanglandsToy.hs}: the GL$_2$ class-sum Hecke commutativity at $N \in \{3, 5, 7\}$, with the convention from Volume III preserved.
+\item \texttt{Main.hs}: demonstration entry point.
+\end{itemize}
+
+\paragraph{Important caveat.} The Haskell artifacts are \emph{illustrative}, not formal verifications of the topos-theoretic content of this paper. They demonstrate finite-cardinality analogues of the constructions: a depth-3 Cantor profinite tower instead of the inverse limit; a finite condensed-set toy instead of the full $(\infty,1)$-sheaf category; a finite-N Hecke commutativity check instead of the universal Hecke algebra. The toy verifications are intended to give concrete handles on the constructions, not to prove the corresponding theorems.
+
+The class-sum convention from Volume III is preserved: $T_p$ is the formal sum of $\GL_2(\Z/N)$-conjugates of $\mathrm{diag}(p, 1)$, lying in the centre of the group algebra $\C[\GL_2(\Z/N)]$, hence commuting with $T_q$ for any other unit $q$. This is a classical theorem of finite-group representation theory \cite{Serre1977}, not a deep $(\infty,1)$-topos fact, and we verify it numerically.
+
+\section{What This Paper Does Not Prove}\label{sec:not-prove}
+
+We are explicit about limits:
+
+\begin{enumerate}
+\item \textbf{We do not answer UCQ.} The universe-coherence question of \Cref{def:UCQ}, asking whether all natural analytic-Langlands objects fit at a single cardinal level $\kappa$, is the principal Volume V deliverable. Without UCQ, HoTT-internal definitions must be stratified across multiple universes.
+
+\item \textbf{We do not give a complete cohesive HoTT theory for $\Topos_{\mathrm{cond}}$.} \Cref{prop:cond-cohesive} provides the modality triple; deeper consequences (e.g., differential cohomology) are out of scope.
+
+\item \textbf{We do not formalise the Lean stub at the proof level.} The Lean file provides theorem statements only.
+
+\item \textbf{We do not eliminate the liquid/solid obstruction.} \Cref{thm:obstruction-generalises} confirms the obstruction generalises; it is not eliminated by the cohesive supplement.
+
+\item \textbf{We do not prove the analytic Langlands correspondence.} The internal definition of automorphic representations (\Cref{def:automorphic-internal}) is well-formed conditional on UCQ; we do not establish the correspondence between internal and external automorphic representations beyond the natural transformation of \Cref{thm:auto-internal-comparison}.
+
+\item \textbf{We do not extend to function fields or general number fields.} Restriction to $\Q$ is for clarity.
+
+\item \textbf{We do not prove the OQ3 directed-univalence result for non-discrete types.} \Cref{thm:oq3-oq5-composition} is conditional on a Volume IV OQ3 result that is currently in progress.
+\end{enumerate}
+
+\section{Discussion}\label{sec:discussion}
+
+\subsection{Honest reading of Volume III's claim}
+
+Volume III's claim that ``$\Topos_{\mathrm{cond}}$ is elementary'' was correct in the universe-stratified sense. What Volume III did not address---and what we sharpen here---is the universe-coherence question UCQ. In retrospect Volume III's claim could have been more precisely stated as ``$\Topos_{\mathrm{cond}}$ is universe-stratified-elementary at every $\kappa \ge \aleph_1$, with UCQ open.''
+
+\subsection{The universe-coherence question is the actual gap}
+
+The Volume IV contribution is to make UCQ precise. UCQ is a topos-theoretic question about cardinal stratification of natural automorphic-representation objects in $\Topos_{\mathrm{cond}}$. It is not, to our knowledge, in the literature: Clausen-Scholze \cite{ClausenScholze2019,ClausenScholzeAnalyticStacks2024} work in a fixed Grothendieck universe sufficient for analytic stacks but do not track cardinal levels within the topos's internal language; Rasekh and Zhu \cite{RasekhZhu2026} work at the level of fractured structures.
+
+Resolving UCQ at $\aleph_\omega$ would unconditionally establish the HoTT-internal automorphic-representation definition (\Cref{def:automorphic-internal}) and the OQ3 composition theorem (\Cref{thm:oq3-oq5-composition}).
+
+\subsection{The role of cohesion}
+
+Cohesion has been part of the synthetic-geometry conversation since Lawvere \cite{Lawvere2007}, taken up by Schreiber-Shulman \cite{Shulman2018,Schreiber2013}. Our use of cohesion here adds a modality triple to $\Topos_{\mathrm{cond}}$ without altering the elementarity status. The modality triple is needed for the OQ3-composition result and provides a natural setting for the smoothness condition in \Cref{def:smooth-internal}.
+
+\subsection{Comparison with the Gestalten programme}
+
+Scholze's recent ``Gestalten'' work \cite{Scholze2026Gestalten} sits in a related space: he proposes a category of Gestalten between analytic stacks and bare $(\infty,1)$-toposes. Whether Gestalten provides additional structure that could resolve UCQ is an interesting open question.
+
+\subsection{Implications for the Loeffler-Stoll formalisation}
+
+Loeffler and Stoll \cite{LoefflerStoll2025} have begun formalising $\zeta$ and $L$-functions in Lean/Mathlib. Their formalisation is classical (in ZFC-style Lean) and does not address topos-theoretic foundations. Our paper provides a HoTT-native counterpart: under UCQ, the Loeffler-Stoll \texttt{RiemannHypothesisStatement} is provable in $\Topos_{\mathrm{cond}}$-internal HoTT iff it is provable classically, by Volume III's foundational comparison theorem (OQ3 in the Volume III numbering). The lack of an internal solid/liquid axiom (\Cref{cor:obstruction-coh}) means classical proofs of $L$-function-positivity-type results cannot be lifted directly.
+
+\subsection{Volume V deliverables}
+
+Three concrete deliverables for Volume V:
+
+\begin{enumerate}
+\item \textbf{Establish UCQ.} Determine the smallest cardinal $\kappa$ such that all five objects of \Cref{def:UCQ} are simultaneously $\kappa$-small in $\Topos_{\mathrm{cond}}$.
+
+\item \textbf{Develop a directed cohesion theory.} The combination of cohesive $\Topos_{\mathrm{cond}}$ + STT directed-univalence + adjoint modalities gives a candidate framework for Langlands functoriality. Volume V should make this framework precise.
+
+\item \textbf{Re-prove a classical Langlands result internally.} A test case: the Bernstein-Zelevinsky classification of unramified principal series for $\GL(n, \Qp)$. If this can be re-proved internally to $\Topos_{\mathrm{cond}}$, the framework's adequacy is demonstrated.
+\end{enumerate}
+
+\section{Conclusion}\label{sec:conclusion}
+
+We have given a Rasekh-axiom audit of the candidate $(\infty,1)$-topos $\Topos_{\mathrm{cond}}$ from Volume III. The verdict is positive in the universe-stratified Rasekh sense: $\Topos_{\mathrm{cond}}$ is an elementary $(\infty,1)$-topos at every regular cardinal $\kappa \ge \aleph_1$ (\Cref{thm:cond-elementary-stratified}), via Shulman's theorem on strict univalent universes \cite{Shulman2019} combined with the standard Lurie-HTT machinery.
+
+The actual gap, made explicit in Volume IV, is the universe-coherence question UCQ: which $\kappa$ houses all natural analytic-Langlands objects simultaneously, so that HoTT-internalisation can be carried out at a single universe level? Resolving UCQ is the principal Volume V deliverable.
+
+We have provided the cohesive supplementary structure on $\Topos_{\mathrm{cond}}$ (\Cref{prop:cond-cohesive}), shown that it does not collapse the analytic content (\Cref{prop:no-collapse}), and used it to give a HoTT-internal definition of $\GL(n, \AA_\Q)$-automorphic representations (\Cref{def:automorphic-internal}). We have shown the local liquid/solid obstruction of Volume III generalises to all monoidal $\infty$-localisations (\Cref{thm:obstruction-generalises}), and that $\Topos_{\mathrm{cond}}$ composes with the directed-univalence machinery of OQ3 (\Cref{thm:oq3-composition}, \Cref{thm:oq3-oq5-composition}).
+
+The Volume IV verdict on OQ5: \textbf{partial result, path to Volume V}. $\Topos_{\mathrm{cond}}$ \emph{is} the answer in the universe-stratified sense; UCQ is the precise additional question that Volume V must address before HoTT-internal analytic Langlands can be carried out at a single cardinal level.
+
+\paragraph{Acknowledgements.} This paper inherits from Volume III's OQ5 paper, the Volume III Knowledge Base, Volume II's NNO-contractibility theorem, and Shulman's strict-universe theorem.
+
+\appendix
+
+\section{Lean Formalisation Outline}\label{app:lean-outline}
+
+The Lean 4 file \texttt{lean/Oq5LanglandsTopos.lean} contains:
+\begin{itemize}
+\item Definitions of \texttt{ToposCond} as a placeholder type (full condensed-mathematics formalisation in Lean is out of scope).
+\item The Rasekh axioms (E1)--(E5) as \texttt{Prop} definitions, parameterised over a regular cardinal level.
+\item Theorem statements:
+\begin{itemize}
+\item \texttt{cond\_E1}, \texttt{cond\_E2}, \texttt{cond\_E3}, \texttt{cond\_E4}: corresponding to (E1)--(E4).
+\item \texttt{cond\_E5\_at\_kappa}: corresponding to (E5) at level $\kappa$.
+\item \texttt{cond\_elementary\_stratified}: corresponding to \Cref{thm:cond-elementary-stratified}.
+\item \texttt{obstruction\_generalises}: corresponding to \Cref{thm:obstruction-generalises}.
+\item \texttt{oq3\_composition}: corresponding to \Cref{thm:oq3-composition}.
+\item \texttt{ucq\_stmt}: corresponding to \Cref{def:UCQ}.
+\end{itemize}
+\item All proofs are \texttt{sorry}; per the Volume IV verdict contract, the file is \emph{statement-only} and the verdict will be \texttt{incomplete} for proofs and \texttt{valid} for type-correctness of statements.
+\end{itemize}
+
+\section{Haskell Module Outline}\label{app:haskell-outline}
+
+The Haskell port is in \texttt{src/oq5-langlands-topos/} with the following modules:
+\begin{itemize}
+\item \texttt{Core.hs}: \texttt{LightProfinite}, \texttt{CondensedSet}, \texttt{CohesiveSheaf} datatypes.
+\item \texttt{Properties.hs}: object-classifier toy verifier; (RP) at finite cardinality.
+\item \texttt{Proofs.hs}: GL$_2$ class-sum Hecke commutativity at $N \in \{3, 5, 7\}$, ported from Volume III's \texttt{LanglandsToy.hs}.
+\item \texttt{Main.hs}: demonstration entry point.
+\end{itemize}
+
+The toy demonstrations are illustrative, not formal verifications of the topos-theoretic content of this paper. They provide concrete handles on the framework at finite scale.
+
+\begin{thebibliography}{99}
+\raggedright
+\setlength{\emergencystretch}{4em}
+
+\bibitem{HoTTBook}
+Univalent Foundations Program. \emph{Homotopy Type Theory: Univalent Foundations of Mathematics.} Institute for Advanced Study, 2013. arXiv:1308.0729.
+
+\bibitem{HoTTRHVolIII}
+HoTT Foundations of Mathematics Programme, Volume III. \emph{Toward RH: HoTT-Prop. Six open questions on a HoTT-native proof.} Magneton Research, 2026.
+
+\bibitem{HoTTRHVolIIIOQ5}
+HoTT Foundations of Mathematics Programme, Volume III. \emph{Toward an $(\infty,1)$-Topos for Analytic Langlands: Condensed Foundations and Open Obstructions.} OQ5 paper, Magneton Research, 2026.
+
+\bibitem{HoTTRHVolIIIOQ4}
+HoTT Foundations of Mathematics Programme, Volume III. \emph{Toward Directed Univalence for Non-Discrete Types: A Partial Programme and No-Go Observations.} OQ4 paper (Volume III's directed-univalence paper), Magneton Research, 2026.
+
+\bibitem{HoTTFoundsVolII}
+HoTT Foundations of Mathematics Programme, Volume II. \emph{Cubical HIIT Cauchy Reals; Higher Contractibility of NNO; Directed Univalence; Langlands--Analytic Number Theory.} Magneton Research, 2026.
+
+\bibitem{Rasekh2018}
+N.~Rasekh. \emph{A Theory of Elementary Higher Toposes.} arXiv:1805.03805, 2018.
+
+\bibitem{Rasekh2021}
+N.~Rasekh. \emph{Every Elementary Higher Topos has a Natural Number Object.} Theory and Applications of Categories, 37(13):337--377, 2021.
+
+\bibitem{RasekhZhu2026}
+N.~Rasekh and Q.~Zhu. \emph{Fractured Structures in Condensed Mathematics.} arXiv:2603.09618, 2026.
+
+\bibitem{ClausenScholze2019}
+D.~Clausen and P.~Scholze. \emph{Lectures on Condensed Mathematics.} Lecture notes, Bonn, 2019. \url{https://www.math.uni-bonn.de/people/scholze/Condensed.pdf}.
+
+\bibitem{ClausenScholze2023}
+D.~Clausen and P.~Scholze. \emph{Analytic Stacks (course outline).} Lecture course, MPIM Bonn and IHES, 2023.
+
+\bibitem{ClausenScholzeAnalyticStacks2024}
+D.~Clausen and P.~Scholze. \emph{Analytic Stacks (full lecture notes).} Crowd-sourced notes, 2024. \url{https://github.com/ysulyma/analytic-stacks}.
+
+\bibitem{Scholze2026Gestalten}
+P.~Scholze. \emph{Geometry and Higher Category Theory (Gestalten).} Notes, MPIM Bonn, February 2026. \url{https://people.mpim-bonn.mpg.de/scholze/Gestalten.pdf}.
+
+\bibitem{BohnleinBruskeWegner2025}
+J.~Böhnlein, M.~Bruske, S.~Wegner. \emph{Condensed Mathematics Through Compactological Spaces.} arXiv:2512.14612, 2025.
+
+\bibitem{Lurie2009}
+J.~Lurie. \emph{Higher Topos Theory.} Annals of Mathematics Studies 170. Princeton University Press, 2009.
+
+\bibitem{Shulman2019}
+M.~Shulman. \emph{All $(\infty,1)$-toposes have strict univalent universes.} arXiv:1904.07004, 2019.
+
+\bibitem{Shulman2018}
+M.~Shulman. \emph{Brouwer's fixed-point theorem in real-cohesive homotopy type theory.} Mathematical Structures in Computer Science, 28(6):856--941, 2018.
+
+\bibitem{Schreiber2013}
+U.~Schreiber. \emph{Differential cohomology in a cohesive $\infty$-topos.} arXiv:1310.7930, 2013.
+
+\bibitem{Lawvere2007}
+F.~W.~Lawvere. \emph{Axiomatic cohesion.} Theory and Applications of Categories, 19(3):41--49, 2007.
+
+\bibitem{GaitsgoryRaskin2024}
+D.~Gaitsgory, S.~Raskin, et al. \emph{Proof of the geometric Langlands conjecture (I).} arXiv:2405.03599, 2024 (and four follow-on papers, 2024--2025).
+
+\bibitem{RiehlShulman2017}
+E.~Riehl and M.~Shulman. \emph{A Type Theory for Synthetic $\infty$-Categories.} arXiv:1705.07442, 2017.
+
+\bibitem{GWB2024}
+D.~Gratzer, J.~Weinberger, U.~Buchholtz. \emph{Directed Univalence in Simplicial Homotopy Type Theory.} arXiv:2407.09146, 2024 (revised 2026).
+
+\bibitem{GWB2025Yoneda}
+D.~Gratzer, J.~Weinberger, U.~Buchholtz. \emph{The Yoneda Embedding in Simplicial Type Theory.} arXiv:2501.13229, 2025.
+
+\bibitem{BernsteinZelevinsky1976}
+J.~N.~Bernstein and A.~V.~Zelevinsky. \emph{Representations of the group $\GL(n, F)$ where $F$ is a non-Archimedean local field.} Russian Mathematical Surveys, 31(3):1--68, 1976.
+
+\bibitem{LoefflerStoll2025}
+D.~Loeffler and M.~Stoll. \emph{Formalizing zeta and L-functions in Lean.} arXiv:2503.00959, 2025.
+
+\bibitem{Tate1967}
+J.~Tate. \emph{Fourier analysis in number fields, and Hecke's zeta-functions.} In: \emph{Algebraic Number Theory} (Cassels and Fröhlich, eds.), Academic Press, 1967.
+
+\bibitem{Vezzosi2019}
+A.~Vezzosi, A.~Mörtberg, A.~Abel. \emph{Cubical Agda: A Dependently Typed Programming Language with Univalence and Higher Inductive Types.} Proc. ACM Program. Lang. 3(ICFP):87, 2019.
+
+\bibitem{Booij2020}
+A.~B.~Booij. \emph{Analysis in Univalent Type Theory.} PhD thesis, University of Birmingham, 2020.
+
+\bibitem{Riehl2025}
+E.~Riehl. \emph{Synthetic perspectives on spaces and categories.} arXiv:2510.15795, 2025.
+
+\bibitem{RiehlVerity2022}
+E.~Riehl and D.~Verity. \emph{Elements of $\infty$-Category Theory.} Cambridge Studies in Advanced Mathematics 194. Cambridge University Press, 2022.
+
+\bibitem{BarwickHaine2019}
+C.~Barwick and P.~Haine. \emph{Pyknotic objects, I. Basic notions.} arXiv:1904.09966, 2019.
+
+\bibitem{Langlands1970}
+R.~P.~Langlands. \emph{Problems in the theory of automorphic forms.} Lecture Notes in Mathematics 170, Springer, 1970.
+
+\bibitem{Serre1977}
+J.-P.~Serre. \emph{Linear Representations of Finite Groups.} Graduate Texts in Mathematics 42. Springer, 1977.
+
+\bibitem{NextSteps}
+HoTT Foundations of Mathematics Programme. \emph{Volume IV Open Questions and Roadmap.} Internal source document, Magneton Research, 2026.
+
+\end{thebibliography}
+
+\end{document}

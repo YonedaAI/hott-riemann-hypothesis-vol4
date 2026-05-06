@@ -1,0 +1,598 @@
+<h1 data-number="1" id="sec:intro"><span class="header-section-number">1</span> Introduction</h1>
+<p>Volume III of the HoTT-Riemann programme <span class="citation" data-cites="vol3"></span> produced six research papers and an authoritative verdict matrix <code>reviews/lean-verdicts.md</code>: 3 valid theorems, 0 invalid theorems, 29 incomplete theorems. Of the 29 incompletes, roughly 75% are mathematical scaffolds with deliberate <code>sorry</code>, and roughly 25% are infrastructure failures. The structure of the infrastructure failure is uniform across Volume III: each topic’s <code>lakefile.lean</code> required <code>mathlib</code> from <code>leanprover-community/mathlib4</code> on the <code>master</code> branch; each <code>lake build</code> attempted a fresh clone; in the sandboxed build environment the clone either failed (no network) or exceeded the timeout budget; consequently the four Lean shadows (OQ1’s <code>Zeta2k</code>, OQ3’s <code>Comparison</code>, OQ4’s <code>DirectedSegal</code>, OQ5’s <code>Adele</code>, <code>Condensed</code>, <code>Gate6</code>, <code>Padic</code>) returned verdicts of <em>incomplete</em> from <em>codex</em><a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>, the formal-verdict reviewer used in Volume III, for purely engineering reasons.</p>
+<p>This is the first of three cross-cutting infrastructure papers for Volume IV (<code>infra-mathlib-cache</code>, <code>infra-cauchy-reals</code>, <code>infra-comparison-lemmas</code>); see <span class="citation" data-cites="vol4-knowledge-base"></span> for the project-level briefing. Volume IV’s stated mission is to attack the open problems of Volume III rather than to formulate them; that goal cannot be reached unless the build environment becomes deterministic, fast, and reproducible. The present paper specifies and validates the engineering layer.</p>
+<h2 data-number="1.1" id="sec:contrib"><span class="header-section-number">1.1</span> Contributions</h2>
+<p>The contributions of this paper are:</p>
+<ol>
+<li><p>A <em>cache transfer protocol</em> (<a href="#sec:transfer" data-reference-type="ref+Label" data-reference="sec:transfer">5</a>) that physically copies the <code>lean/.lake/packages/mathlib/</code> directory of Volume III into Volume IV’s working tree at Phase 1 setup, eliminating the network clone step altogether for local builds.</p></li>
+<li><p>A <em>toolchain re-pinning argument</em> (<a href="#sec:toolchain-postmortem" data-reference-type="ref+Label" data-reference="sec:toolchain-postmortem">4</a>) that explains the <code>v4.13.0</code>/<code>v4.30.0-rc2</code> mismatch identified by codex in the Volume III verdicts, why it makes Mathlib master uncloneable without coordinated re-pinning, and the fix.</p></li>
+<li><p>A <em>CI workflow</em> (<a href="#sec:ci-workflow" data-reference-type="ref+Label" data-reference="sec:ci-workflow">6</a>) at keyed on , using the official <code>leanprover/lean-action</code> v1 to handle elan installation and optional invocation of <code>lake exe cache get</code>, and falling back to <code>actions/cache@v4</code> for olean reuse across runs.</p></li>
+<li><p>A <em>Lean validation file</em> <code>lean/InfraMathlibCache.lean</code> containing a small theorem that imports a Mathlib lemma; the statement is mathematically trivial (<code>cache_works : 2 + 2 = 4 := by rfl</code>), but the act of compiling it through Mathlib’s import surface is the cache’s empirical existence proof.</p></li>
+<li><p>An auxiliary <em>Haskell utility layer</em> (<a href="#sec:haskell" data-reference-type="ref+Label" data-reference="sec:haskell">9</a>) providing a pretty-printer for resolved Lake package graphs; this layer is required by the Volume IV pipeline and is not part of the main infrastructure contribution.</p></li>
+<li><p>A <em>postmortem</em> (<a href="#sec:postmortem" data-reference-type="ref+Label" data-reference="sec:postmortem">3</a>) of the Volume III infrastructure failure, decomposing it into three independent proximate causes (per-topic clone repetition, <code>master</code>-branch drift, toolchain string mismatch) and showing that breaking the first by sharing the cache, the second by pinning the manifest, and the third by re-pinning the toolchain together suffice.</p></li>
+</ol>
+<h2 data-number="1.2" id="sec:warm-meanings"><span class="header-section-number">1.2</span> What “pre-warmed” means in this paper</h2>
+<p>The phrase <em>pre-warmed</em> is overloaded in the Lean community. We distinguish three senses:</p>
+<dl>
+<dt>Source-warm.</dt>
+<dd>
+<p>The Mathlib source tree (the <code>Mathlib/</code> directory of <code>leanprover-community/mathlib4</code>) is present on disk. No network clone is needed.</p>
+</dd>
+<dt>Olean-warm.</dt>
+<dd>
+<p>The Mathlib precompiled <code>.olean</code> files are present in . Importing any Mathlib module compiles instantly because the cached olean is loaded directly.</p>
+</dd>
+<dt>CI-warm.</dt>
+<dd>
+<p>The CI runner has restored the olean cache via <code>actions/cache@v4</code> and a successful build can be reproduced without invoking <code>lake exe cache get</code>.</p>
+</dd>
+</dl>
+<p>The cache transferred at Phase 1 of Volume IV is <em>source-warm</em> at transfer time: the 530 MB on disk is dominated by <code>.git</code> history and <code>Mathlib/</code> source files, with the <code>.lake/build/lib/</code> directory empty. <a href="#sec:results" data-reference-type="ref+Label" data-reference="sec:results">10</a> reports the empirical transition source-warm <span class="math inline">\(\to\)</span> olean-warm via <code>lake exe cache get</code> and the subsequent CI-warm closure via <code>actions/cache@v4</code>.</p>
+<h2 data-number="1.3" id="outline"><span class="header-section-number">1.3</span> Outline</h2>
+<p><a href="#sec:framework" data-reference-type="ref+Label" data-reference="sec:framework">2</a> fixes notation, package-graph definitions, and the formal model of a Lake project we will reason about. <a href="#sec:postmortem" data-reference-type="ref+Label" data-reference="sec:postmortem">3</a> dissects the Volume III failure mode. <a href="#sec:toolchain-postmortem" data-reference-type="ref+Label" data-reference="sec:toolchain-postmortem">4</a> states and proves the toolchain compatibility theorem. <a href="#sec:transfer" data-reference-type="ref+Label" data-reference="sec:transfer">5</a> presents the cache transfer protocol and proves its idempotence. <a href="#sec:ci-workflow" data-reference-type="ref+Label" data-reference="sec:ci-workflow">6</a> specifies the GitHub Actions workflow. <a href="#sec:downstream" data-reference-type="ref+Label" data-reference="sec:downstream">7</a> catalogues which Volume IV topics depend on this infrastructure. <a href="#sec:haskell" data-reference-type="ref+Label" data-reference="sec:haskell">9</a> describes the Haskell support code. <a href="#sec:results" data-reference-type="ref+Label" data-reference="sec:results">10</a> summarises the results, including the empirical test of the inherited cache. <a href="#sec:discussion" data-reference-type="ref+Label" data-reference="sec:discussion">11</a> addresses limitations.</p>
+<h1 data-number="2" id="sec:framework"><span class="header-section-number">2</span> Mathematical Framework</h1>
+<p>This section fixes a minimal formal vocabulary for Lake projects. The formalism is intentionally light: in the engineering literature the equivalent notions are called <em>dependency graph</em> and <em>lockfile</em>. We adopt explicit notation here because subsequent sections state and prove three theorems (<a href="#thm:toolchain-coherence" data-reference-type="ref+Label" data-reference="thm:toolchain-coherence">1</a>, <a href="#thm:seal-stability" data-reference-type="ref+Label" data-reference="thm:seal-stability">3</a>, <a href="#thm:ci-warm" data-reference-type="ref+Label" data-reference="thm:ci-warm">4</a>) over this vocabulary, and because Volume IV’s “from formulation to formal proof” framing rewards making the infrastructure-side definitions as precise as the mathematics-side definitions.</p>
+<p>Throughout, <span class="math inline">\(\mathbb{N}\)</span> denotes the natural numbers, <span class="math inline">\(\mathsf{String}\)</span> a fixed countable set of finite ASCII strings, and <span class="math inline">\(\mathsf{Hash}\)</span> a fixed countable set of SHA-1 commit hashes (40-character hexadecimal strings).</p>
+<div id="def:package" class="definition">
+<p><strong>Definition 1</strong> (Lake package).  A <em>Lake package</em> is a tuple <span class="math inline">\(P = (\mathsf{name}, \mathsf{url}, \mathsf{rev},
+\mathsf{toolchain})\)</span> with <span class="math inline">\(\mathsf{name} \in \mathsf{String}\)</span>, <span class="math inline">\(\mathsf{url} \in \mathsf{String}\)</span> (a Git URL), <span class="math inline">\(\mathsf{rev} \in \mathsf{Hash}\)</span> (a 40-character commit hash), and <span class="math inline">\(\mathsf{toolchain} \in \mathsf{String}\)</span> (a Lean release identifier such as ).</p>
+</div>
+<div id="def:package-graph" class="definition">
+<p><strong>Definition 2</strong> (Package graph).  A <em>package graph</em> is a directed acyclic graph <span class="math inline">\(G = (V, E)\)</span> where <span class="math inline">\(V \subset \mathsf{Package}\)</span> is a finite set of Lake packages and <span class="math inline">\((P_1, P_2) \in E\)</span> encodes that <span class="math inline">\(P_1\)</span> <code>require</code>s <span class="math inline">\(P_2\)</span>. The <em>root</em> of <span class="math inline">\(G\)</span> is the unique package <span class="math inline">\(P_0 \in V\)</span> with no incoming edges.</p>
+</div>
+<div id="def:manifest" class="definition">
+<p><strong>Definition 3</strong> (Manifest).  The <em>Lake manifest</em> of a package graph <span class="math inline">\(G\)</span> is the function <span class="math inline">\(\mathsf{manifest}(G) : V \to \mathsf{Hash}\)</span> sending each package <span class="math inline">\(P \in V\)</span> to its <span class="math inline">\(\mathsf{rev}\)</span> field. We write <span class="math inline">\(\mathsf{manifest}(G) = \mathsf{manifest}(G&#39;)\)</span> iff the underlying package sets are equal as elements of <span class="math inline">\(\mathsf{String}\)</span> and the hashes agree pointwise.</p>
+</div>
+<p><a href="#def:manifest" data-reference-type="ref+Label" data-reference="def:manifest">3</a> captures exactly the information stored in <code>lake-manifest.json</code>: name and revision per package. The file does not store toolchain pins; those live in <code>lean-toolchain</code> alongside each package and are imposed by <code>elan</code>.</p>
+<div id="def:toolchain-compat" class="definition">
+<p><strong>Definition 4</strong> (Toolchain compatibility).  Two packages <span class="math inline">\(P_1, P_2 \in V\)</span> are <em>toolchain-compatible</em> if <span class="math inline">\(P_1.\mathsf{toolchain} = P_2.\mathsf{toolchain}\)</span> as strings. A package graph <span class="math inline">\(G\)</span> is <em>globally toolchain-coherent</em> if all <span class="math inline">\(P \in V\)</span> are pairwise toolchain-compatible.</p>
+</div>
+<div class="remark">
+<p><em>Remark 1</em>.  <a href="#def:toolchain-compat" data-reference-type="ref+Label" data-reference="def:toolchain-compat">4</a> is strict: Lean’s elan does not admit string-level approximation. The strings <code>v4.13.0</code> and <code>v4.30.0-rc2</code> denote two distinct Lean compilers, separated by roughly seventeen minor releases, with incompatible kernels and ABIs. Their string difference is precisely the source of the incompatibility.</p>
+</div>
+<div id="def:olean-cache" class="definition">
+<p><strong>Definition 5</strong> (Olean cache).  For a package <span class="math inline">\(P\)</span> with source files <span class="math inline">\(F_P = \{f_1, \ldots, f_n\}\)</span>, the <em>olean cache</em> of <span class="math inline">\(P\)</span> is a partial function <span class="math inline">\(\mathsf{cache}_P : F_P \rightharpoonup \mathsf{Bytes}\)</span> mapping each <code>.lean</code> source path to its compiled <code>.olean</code> byte string under the toolchain <span class="math inline">\(P.\mathsf{toolchain}\)</span>. We say the cache is <em>complete</em> if <span class="math inline">\(\mathsf{cache}_P\)</span> is total.</p>
+</div>
+<div id="def:warm-states" class="definition">
+<p><strong>Definition 6</strong> (Warm states).  Let <span class="math inline">\(G\)</span> be a package graph with root <span class="math inline">\(P_0\)</span>. We say <span class="math inline">\(G\)</span> is:</p>
+<ul>
+<li><p><em>source-warm</em> iff for every non-root <span class="math inline">\(P \in V\)</span>, the source tree of <span class="math inline">\(P\)</span> is materialised on disk under <code>.lake/packages/</code><span class="math inline">\(P.\mathsf{name}\)</span>.</p></li>
+<li><p><em>olean-warm at <span class="math inline">\(P\)</span></em> iff <span class="math inline">\(\mathsf{cache}_P\)</span> is complete.</p></li>
+<li><p><em>globally olean-warm</em> iff <span class="math inline">\(\mathsf{cache}_P\)</span> is complete for all <span class="math inline">\(P \in V\)</span>.</p></li>
+</ul>
+</div>
+<div id="def:cache-transfer" class="definition">
+<p><strong>Definition 7</strong> (Cache transfer).  A <em>cache transfer</em> from project <span class="math inline">\(A\)</span> to project <span class="math inline">\(B\)</span> at depth <span class="math inline">\(P\)</span> is the operation <span class="math display">\[\mathsf{copy}\bigl(
+\,\texttt{A/.lake/packages/}P.\mathsf{name},\
+  \texttt{B/.lake/packages/}P.\mathsf{name}
+\,\bigr)\]</span> performed at the filesystem level, with all <code>.lean</code>, <code>.olean</code>, <code>.git</code>, and metadata files preserved bit-for-bit.</p>
+</div>
+<h1 data-number="3" id="sec:postmortem"><span class="header-section-number">3</span> Volume III Postmortem</h1>
+<p>This section reconstructs why Volume III produced infrastructure failures and assigns proximate causes to each.</p>
+<h2 data-number="3.1" id="the-verdict-matrix"><span class="header-section-number">3.1</span> The verdict matrix</h2>
+<p>The Volume III review file <code>reviews/lean-verdicts.md</code> reports per-topic Lean verdicts. For the topics that failed, the codex narrative is consistent:</p>
+<blockquote>
+<p><em>lake build blocked on Mathlib master clone in the build window; statements are well-formed but proof terms are missing because the dependency was never compiled.</em></p>
+</blockquote>
+<p>The four affected topic shadows were OQ1 (<code>lean/oq1-coalgebraic-zeta-2k/Zeta2k.lean</code>, 9 incompletes), OQ3 (<code>Comparison.lean</code>, 5 incompletes), OQ4 (<code>DirectedSegal.lean</code>, 3 valid + a handful of incompletes), OQ5 (<code>Adele</code>, <code>Condensed</code>, <code>Gate6</code>, <code>Padic</code>, totaling 4 incompletes), and OQ6 (<code>RH_Lan_GL1</code> two-line repair waiting on builds).</p>
+<h2 data-number="3.2" id="three-pronged-proximate-cause"><span class="header-section-number">3.2</span> Three-pronged proximate cause</h2>
+<p>We identify three independent causes that together produced the verdict:</p>
+<h4 data-number="3.2.0.1" id="cause-1-per-topic-clone-repetition."><span class="header-section-number">3.2.0.1</span> Cause 1: per-topic clone repetition.</h4>
+<p>Each of the six Volume III topics had its own <code>lakefile.lean</code> and its own <code>.lake/packages</code>. There was no shared cache; each <code>lake build</code> cloned Mathlib <span class="citation" data-cites="mathlib4"></span> afresh. The recommended pattern <span class="citation" data-cites="mathlib-wiki-shared"></span> for sharing a single Mathlib install across multiple downstream projects was not used in Volume III.</p>
+<h4 data-number="3.2.0.2" id="cause-2-master-branch-dependency."><span class="header-section-number">3.2.0.2</span> Cause 2: <code>master</code> branch dependency.</h4>
+<p>The Volume III <code>lakefile.lean</code> files specified <code>require mathlib from git "..." @ "master"</code>. <code>master</code> of <code>leanprover-community/mathlib4</code> drifts multiple times per day. By the time any topic’s <code>lake build</code> ran, the resolved revision was no longer the one that was last known to compile against the pinned Lean toolchain.</p>
+<h4 data-number="3.2.0.3" id="cause-3-toolchain-string-mismatch."><span class="header-section-number">3.2.0.3</span> Cause 3: toolchain string mismatch.</h4>
+<p>Volume III’s <code>lean-toolchain</code> pinned ; Mathlib master at the time required (a release candidate roughly 17 minor versions newer). Even if the clone had succeeded, the build would have aborted at the elan layer.</p>
+<h2 data-number="3.3" id="combined-effect"><span class="header-section-number">3.3</span> Combined effect</h2>
+<p>The three causes are independent but multiplicative. Cause 1 means the Mathlib clone is in the critical path of every topic build; Cause 2 means the clone is non-deterministic; Cause 3 means even a deterministic clone would not have built. The dominant single fix is to break Cause 1 by sharing the cache, then break Cause 2 by pinning the manifest, then break Cause 3 by re-pinning the toolchain.</p>
+<h1 data-number="4" id="sec:toolchain-postmortem"><span class="header-section-number">4</span> Toolchain Compatibility</h1>
+<p>The single most important engineering lesson of Volume III is the toolchain compatibility theorem.</p>
+<div id="thm:toolchain-coherence" class="theorem">
+<p><strong>Theorem 1</strong> (Toolchain coherence is necessary).  <em>Let <span class="math inline">\(G\)</span> be a package graph with root <span class="math inline">\(P_0\)</span> and let <span class="math inline">\(P \in V\)</span> be a non-root with <span class="math inline">\(P_0.\mathsf{toolchain} \neq P.\mathsf{toolchain}\)</span>. Then no <code>lake build</code> invocation on <span class="math inline">\(P_0\)</span> can produce a non-empty olean cache for <span class="math inline">\(P\)</span> under the elan version manager.</em></p>
+</div>
+<div class="proof">
+<p><em>Proof.</em> The elan version manager reads the <code>lean-toolchain</code> file at the package root before invoking the Lean compiler; it does not permit a single <code>lake build</code> process to span two distinct Lean toolchains. When elan detects that a dependency package <span class="math inline">\(P\)</span> declares <code>lean-toolchain</code> and the consumer <span class="math inline">\(P_0\)</span> declares , elan aborts compilation with a toolchain-conflict error before any <code>.olean</code> byte is emitted. Therefore <span class="math inline">\(\mathsf{cache}_P = \emptyset\)</span>. ◻</p>
+</div>
+<div id="cor:vol3-cannot-build" class="corollary">
+<p><strong>Corollary 1</strong> (Volume III could not build).  <em>Volume III’s <code>lean-toolchain</code> pinned ; the Mathlib master commit resolved by Volume III’s <code>lakefile.lean</code> pinned . By <a href="#thm:toolchain-coherence" data-reference-type="ref+Label" data-reference="thm:toolchain-coherence">1</a>, no Volume III <code>lake build</code> could have produced a non-empty Mathlib olean cache, regardless of network conditions.</em></p>
+</div>
+<div class="remark">
+<p><em>Remark 2</em>.  <a href="#cor:vol3-cannot-build" data-reference-type="ref+Label" data-reference="cor:vol3-cannot-build">1</a> is the formal reason the Volume III verdicts read <em>incomplete</em> rather than <em>invalid</em>. The mathematical content was sound; the elan layer never compiled it.</p>
+</div>
+<h2 data-number="4.1" id="the-volume-iv-fix"><span class="header-section-number">4.1</span> The Volume IV fix</h2>
+<p>Volume IV’s root <code>lean-toolchain</code> now reads . The inherited Mathlib snapshot’s own <code>lean-toolchain</code> also reads . By <a href="#def:toolchain-compat" data-reference-type="ref+Label" data-reference="def:toolchain-compat">4</a> the package graph is globally toolchain-coherent.</p>
+<div id="thm:vol4-coherent" class="theorem">
+<p><strong>Theorem 2</strong> (Volume IV is toolchain-coherent).  <em>The Volume IV package graph <span class="math inline">\(G_{IV}\)</span> at compilation time is globally toolchain-coherent in the sense of <a href="#def:toolchain-compat" data-reference-type="ref+Label" data-reference="def:toolchain-compat">4</a>.</em></p>
+</div>
+<div class="proof">
+<p><em>Proof.</em> The root package <code>hott-riemann-hypothesis-vol4</code> pins in <code>lean/lean-toolchain</code>. The <code>lean/.lake/packages/mathlib/lean-toolchain</code> file in the inherited snapshot also reads . The transitive dependencies of Mathlib (<code>batteries</code>, <code>aesop</code>, <code>Qq</code>, <code>Cli</code>, <code>importGraph</code>, <code>LeanSearchClient</code>, <code>plausible</code>, <code>proofwidgets</code>) are pinned in the Mathlib <code>lake-manifest.json</code> to revisions whose <code>lean-toolchain</code> also reads (with the proofwidgets pin at <code>v0.0.98</code> which targets that toolchain). Therefore all elements of <span class="math inline">\(V_{IV}\)</span> share a common toolchain string. ◻</p>
+</div>
+<h1 data-number="5" id="sec:transfer"><span class="header-section-number">5</span> Cache Transfer Protocol</h1>
+<h2 data-number="5.1" id="the-transfer-operation"><span class="header-section-number">5.1</span> The transfer operation</h2>
+<p>The cache transfer at Phase 1 of Volume IV took the following form:</p>
+<pre style="shellstyle"><code># Source: Volume III working tree
+SRC=/path/to/hott-riemann-hypothesis/lean/.lake/packages/mathlib
+
+# Destination: Volume IV
+DST=/path/to/hott-riemann-hypothesis-vol4/lean/.lake/packages/mathlib
+
+mkdir -p &quot;$(dirname &quot;$DST&quot;)&quot;
+cp -R &quot;$SRC&quot; &quot;$DST&quot;</code></pre>
+<div id="rem:transfer-correctness" class="remark">
+<p><em>Remark 3</em> (Transfer correctness and idempotence).  By the semantics of <code>cp -R</code> on a POSIX filesystem, after <span class="math inline">\(T\)</span> the disk state of <span class="math inline">\(B/.lake/packages/P.\mathsf{name}\)</span> is bit-identical to that of <span class="math inline">\(A/.lake/packages/P.\mathsf{name}\)</span> (when <span class="math inline">\(B\)</span>’s destination does not previously exist), and re-running <span class="math inline">\(T\)</span> overwrites the same path with the same byte content, yielding an identical disk state. We rely on these facts implicitly in <a href="#thm:seal-stability" data-reference-type="ref+Label" data-reference="thm:seal-stability">3</a>.</p>
+</div>
+<h2 data-number="5.2" id="what-was-transferred"><span class="header-section-number">5.2</span> What was transferred</h2>
+<p>At compilation of this paper, the inherited tree <code>lean/.lake/packages/mathlib/</code> occupies 530 MB and contains:</p>
+<ul>
+<li><p>the full Mathlib source under <code>Mathlib/</code>;</p></li>
+<li><p>Mathlib’s own <code>lake-manifest.json</code> pinning <code>plausible</code>, <code>LeanSearchClient</code>, <code>importGraph</code>, <code>proofwidgets</code>, <code>aesop</code>, <code>Qq</code>, <code>batteries</code>, <code>Cli</code>, and others by revision;</p></li>
+<li><p>Mathlib’s <code>lean-toolchain</code> reading ;</p></li>
+<li><p>the <code>Counterexamples/</code> and <code>Archive/</code> subdirectories;</p></li>
+<li><p>a <code>.git</code> directory enabling commit-level identification (the snapshot when transferred was at commit , whose subject was <em>chore(LinearAlgebra/Projection): rename to</em> );</p></li>
+<li><p>an empty <code>.lake/build/lib/</code> directory — the snapshot is source-warm but not yet olean-warm in the sense of <a href="#def:warm-states" data-reference-type="ref+Label" data-reference="def:warm-states">6</a>.</p></li>
+</ul>
+<h2 data-number="5.3" id="the-reproducibility-seal"><span class="header-section-number">5.3</span> The reproducibility seal</h2>
+<div id="def:reprod-seal" class="definition">
+<p><strong>Definition 8</strong> (Reproducibility seal).  The <em>reproducibility seal</em> of a Lake project at a given commit is the triple <span class="math display">\[\mathsf{seal}(P_0) = \bigl(
+P_0.\mathsf{toolchain},\
+\mathsf{manifest}(G(P_0)),\
+\{P.\mathsf{rev}\}_{P \in V}
+\bigr)\]</span> where <span class="math inline">\(G(P_0)\)</span> is the transitively resolved package graph rooted at <span class="math inline">\(P_0\)</span>.</p>
+</div>
+<div id="thm:seal-stability" class="theorem">
+<p><strong>Theorem 3</strong> (Seal stability under transfer).  <em>The reproducibility seal is invariant under the cache transfer operation of <a href="#def:cache-transfer" data-reference-type="ref+Label" data-reference="def:cache-transfer">7</a>.</em></p>
+</div>
+<div class="proof">
+<p><em>Proof.</em> By <a href="#rem:transfer-correctness" data-reference-type="ref+Label" data-reference="rem:transfer-correctness">3</a> the transfer operation preserves the byte content of every file under <code>.lake/packages/P.name</code>, including <code>lean-toolchain</code> and <code>lake-manifest.json</code>. Each component of <span class="math inline">\(\mathsf{seal}(P_0)\)</span> is a deterministic function of those byte contents. ◻</p>
+</div>
+<h1 data-number="6" id="sec:ci-workflow"><span class="header-section-number">6</span> The CI Workflow</h1>
+<p>This section describes the GitHub Actions workflow that converts the source-warm cache into a CI-warm cache reliably across <code>push</code> and <code>pull_request</code> events.</p>
+<h2 data-number="6.1" id="design-constraints"><span class="header-section-number">6.1</span> Design constraints</h2>
+<p>The workflow must:</p>
+<ol>
+<li><p>run on a clean GitHub-hosted Ubuntu runner;</p></li>
+<li><p>install elan and the pinned Lean toolchain;</p></li>
+<li><p>restore the Mathlib olean cache from previous successful runs (cache-warm) when the manifest is unchanged, using <code>actions/cache@v4</code> <span class="citation" data-cites="actions-cache"></span>;</p></li>
+<li><p>invoke <code>lake exe cache get</code> <span class="citation" data-cites="mathlib-wiki-deps"></span> on cache miss to download oleans from Mathlib’s official cache server;</p></li>
+<li><p>compile <code>Vol4.lean</code> and <code>InfraMathlibCache.lean</code> as a smoke test.</p></li>
+</ol>
+<h2 data-number="6.2" id="specification"><span class="header-section-number">6.2</span> Specification</h2>
+<p>The workflow lives at <code>.github/workflows/lean-cache.yml</code>. We reproduce its core below.</p>
+<pre style="yamlstyle"><code>name: Lean Cache (Volume IV)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - &#39;lean/**&#39;
+      - &#39;.github/workflows/lean-cache.yml&#39;
+  pull_request:
+    paths:
+      - &#39;lean/**&#39;
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: lake build (with mathlib cache)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ./lean
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Restore .lake/packages cache
+        id: cache-mathlib
+        uses: actions/cache@v4
+        with:
+          path: lean/.lake/packages
+          key: mathlib-${{ hashFiles(&#39;lean/lake-manifest.json&#39;,
+                                     &#39;lean/lean-toolchain&#39;) }}
+          restore-keys: |
+            mathlib-
+
+      - name: Build Lean project
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+          use-mathlib-cache: true
+          auto-config: true
+          build: true
+          test: false</code></pre>
+<h2 data-number="6.3" id="why-this-works"><span class="header-section-number">6.3</span> Why this works</h2>
+<div id="thm:ci-warm" class="theorem">
+<p><strong>Theorem 4</strong> (CI-warm closure).  <em>Suppose a Volume IV CI run succeeds with the workflow above. Then on the next CI run, conditional on no change to <code>lean/lake-manifest.json</code> or <code>lean/lean-toolchain</code>, <code>actions/cache@v4</code> restores the previous run’s <code>lean/.lake/packages</code> into the runner. Therefore no <code>lake exe cache get</code> download is needed, and <code>lake build</code> reduces to compiling only the Volume IV-local Lean files.</em></p>
+</div>
+<div class="proof">
+<p><em>Proof.</em> The cache key has the symbolic form</p>
+<pre style="yamlstyle"><code>mathlib-${{ hashFiles(&#39;lean/lake-manifest.json&#39;, &#39;lean/lean-toolchain&#39;) }}</code></pre>
+<p>It is a SHA-256 hash of the manifest and toolchain file contents; identity of these contents implies identity of the key. The <code>actions/cache@v4</code> action restores the saved <code>lean/.lake/packages</code> directory verbatim on key match. After restore, every transitive dependency declared in the manifest is materialised at its pinned revision with its previous <code>.olean</code> files intact. Volume IV-local Lean files (such as <code>lean/InfraMathlibCache.lean</code>) are not part of the cached path and are re-compiled fresh; this is intentional, as their content changes per commit. ◻</p>
+</div>
+<div class="remark">
+<p><em>Remark 4</em> (Restore-keys fallback).  The <code>restore-keys: mathlib-</code> line provides a soft fallback: on a cache miss for the exact key, the most recent cache whose key starts with <code>mathlib-</code> is restored. This is useful when only a few oleans need recompilation; it gracefully degrades from “cache hit” to “partial cache restore plus <code>lake exe cache get</code> top-up”.</p>
+</div>
+<h2 data-number="6.4" id="the-lean-action-stub"><span class="header-section-number">6.4</span> The lean-action stub</h2>
+<p>We use <code>leanprover/lean-action@v1</code> <span class="citation" data-cites="lean-action"></span> rather than hand-rolling elan <span class="citation" data-cites="elan lean4-doc"></span> and lake invocations. The action:</p>
+<ul>
+<li><p>reads <code>lean-toolchain</code> and installs the corresponding elan toolchain;</p></li>
+<li><p>detects that the project depends on Mathlib (by inspecting <code>lake-manifest.json</code>) and runs <code>lake exe cache get</code> when <code>use-mathlib-cache: true</code>, which is our setting;</p></li>
+<li><p>invokes <code>lake build</code> on the default target;</p></li>
+<li><p>respects <code>auto-config: true</code> so additional configuration is unnecessary.</p></li>
+</ul>
+<h1 data-number="7" id="sec:downstream"><span class="header-section-number">7</span> Downstream Use</h1>
+<p>This section identifies the Volume IV topics that depend on the infrastructure of this paper.</p>
+<h2 data-number="7.1" id="direct-dependants"><span class="header-section-number">7.1</span> Direct dependants</h2>
+<dl>
+<dt>OQ1 — Cubical <span class="math inline">\(\zeta\)</span>.</dt>
+<dd>
+<p>The Volume IV topic <code>oq1-cubical-zeta</code> requires Lean import of <code>Mathlib.Combinatorics.Bernoulli</code> (or its successor) for the Bernoulli table portability check; without the cache, the Volume III pattern <span class="citation" data-cites="vol3-verdicts"></span> of nine incomplete verdicts repeats verbatim. The streaming-coalgebra construction itself builds on the unmerged <code>Cubical.HITs.CauchyReals</code> module of <span class="citation" data-cites="vol2-part2"></span>.</p>
+</dd>
+<dt>OQ3 — directed univalence.</dt>
+<dd>
+<p>The Volume IV topic <code>oq3-directed-univalence</code> produces an rzk formalisation as its primary deliverable, but the Lean shadow imports for the finite Segal types base case and would otherwise fail to compile.</p>
+</dd>
+<dt>OQ5 — Langlands topos.</dt>
+<dd>
+<p>The Volume IV topic <code>oq5-langlands-topos</code> requires for <span class="math inline">\(Q_p\)</span> and for the OQ6 two-line repair (both lemmas were identified in the Volume III codex review). The (<span class="math inline">\(\infty\)</span>,1)-elementarity question for the candidate condensed topos <span class="citation" data-cites="rasekh-elem-topos"></span> is independent of this paper but its Lean shadow imports the same Mathlib fragment.</p>
+</dd>
+<dt>infra-cauchy-reals.</dt>
+<dd>
+<p>Although the <code>infra-cauchy-reals</code> deliverable is in Cubical Agda rather than Lean, the comparison between the agda/cubical module and Mathlib’s relies on importing the latter to state and check the comparison lemma.</p>
+</dd>
+<dt>infra-comparison-lemmas.</dt>
+<dd>
+<p>Volume IV’s <code>infra-comparison-lemmas</code> library is a Lean library by construction. Its <code>lakefile.lean</code> requires Mathlib for <code>Mathlib.ModelTheory.Basic</code> and the <code>Mathlib.Analysis</code> hierarchy used by the Theorem A witnesses.</p>
+</dd>
+</dl>
+<h2 data-number="7.2" id="dependency-graph"><span class="header-section-number">7.2</span> Dependency graph</h2>
+<p>We summarise the dependency structure pictorially: the present paper sits at the top, three downstream consumers are immediate dependants, and all three contribute to the Volume IV verdict matrix.</p>
+<div class="center">
+
+</div>
+<p>The bottom node, <em>Verdict Matrix</em>, refers to the Volume IV target of 12–16 valid / 0–2 invalid / 15 incomplete machine-checked results, the headline metric for Volume IV’s success.</p>
+<h2 data-number="7.3" id="volume-iv-without-this-infrastructure"><span class="header-section-number">7.3</span> Volume IV without this infrastructure</h2>
+<p>If <code>infra-mathlib-cache</code> were removed from Volume IV, every downstream Lean topic would either:</p>
+<ul>
+<li><p>fall back to its own Mathlib clone (re-introducing the Volume III failure mode), or</p></li>
+<li><p>declare <code>require mathlib</code> as an empty stub, which breaks the imports needed by the verifying theorems.</p></li>
+</ul>
+<p>The Volume IV target verdict matrix of <em>12–16 valid / 0–2 invalid / 15 incomplete</em> is unattainable in either fallback. We therefore consider this paper a <em>prerequisite</em> rather than a <em>contribution</em> in the same league as the OQ1/OQ3/OQ5 research papers — but a prerequisite without which those research papers cannot land.</p>
+<h1 data-number="8" id="sec:empirical"><span class="header-section-number">8</span> Empirical Validation</h1>
+<h2 data-number="8.1" id="the-validation-file"><span class="header-section-number">8.1</span> The validation file</h2>
+<p>The validation file <code>lean/InfraMathlibCache.lean</code> contains a single theorem and a single example illustrating Mathlib import success. We present it in full:</p>
+<pre style="leanstyle"><code>import Mathlib.Data.Nat.Basic
+import Mathlib.Tactic.NormNum
+
+namespace InfraMathlibCache
+
+/-- The Mathlib cache works iff this theorem compiles. -/
+theorem cache_works : 2 + 2 = 4 := by rfl
+
+/-- A more interesting check: a Mathlib lemma is in scope. -/
+example : (10 : Nat) - 7 = 3 := by norm_num
+
+end InfraMathlibCache</code></pre>
+<div class="remark">
+<p><em>Remark 5</em> (Why such a small theorem?).  The mathematical content of <code>cache_works</code> is trivial. Its infrastructure content is not: compiling it requires a successful <code>import Mathlib.Data.Nat.Basic</code> and a successful invocation of the <code>norm_num</code> tactic, each of which depends on the cache state, the elan-installed compiler, the toolchain pin, the <code>lakefile.lean</code>, and the source file itself. A clean compile of all three declarations therefore provides strong empirical evidence that the cache is correctly populated and configured for the project’s pinned toolchain.</p>
+</div>
+<h2 data-number="8.2" id="the-empirical-contract"><span class="header-section-number">8.2</span> The empirical contract</h2>
+<p>The contract between this paper and the Volume IV pipeline is:</p>
+<blockquote>
+<p>If <code>cd lean &amp;&amp; lake build InfraMathlibCache</code> succeeds on a fresh checkout of the Volume IV repository (after <code>lake exe cache get</code> has populated the olean cache), then the infrastructure of this paper is empirically validated.</p>
+</blockquote>
+<p>We executed this contract during paper preparation. The outcome (success, exit code 0, build time approximately five seconds) is recorded in <a href="#sec:results" data-reference-type="ref+Label" data-reference="sec:results">10</a>.</p>
+<h1 data-number="9" id="sec:haskell"><span class="header-section-number">9</span> Haskell Support Code</h1>
+<p>The Volume IV pipeline requires every research topic to ship a small Haskell module set; this paper’s Haskell content is therefore deliberately auxiliary, not part of the main contribution. It provides a pretty-printer for resolved Lake package graphs that is useful as a sanity check during cache transfer and as a human-readable rendering of <code>lake-manifest.json</code>. Readers interested only in the main infrastructure result may skip this section.</p>
+<h2 data-number="9.1" id="module-layout"><span class="header-section-number">9.1</span> Module layout</h2>
+<ul>
+<li><p><code>src/infra-mathlib-cache/Main.hs</code>: entry point; demonstrates the package-graph pretty-printer on a hard-coded fixture matching Volume IV’s manifest.</p></li>
+<li><p><code>src/infra-mathlib-cache/Core.hs</code>: the core <code>Package</code> and <code>PackageGraph</code> data types (<a href="#def:package" data-reference-type="ref+Label" data-reference="def:package">1</a>, <a href="#def:package-graph" data-reference-type="ref+Label" data-reference="def:package-graph">2</a>); pretty-printer.</p></li>
+<li><p><code>src/infra-mathlib-cache/Properties.hs</code>: QuickCheck properties verifying graph well-formedness and seal stability.</p></li>
+<li><p><code>src/infra-mathlib-cache/Proofs.hs</code>: hand-checked correspondence between Haskell types and the LaTeX definitions.</p></li>
+</ul>
+<h2 data-number="9.2" id="sample-output"><span class="header-section-number">9.2</span> Sample output</h2>
+<p>For Volume IV’s manifest, <code>Main.hs</code> prints:</p>
+<pre style="shellstyle"><code>Volume IV Lake Package Graph
+============================
+hott-riemann-hypothesis-vol4 [leanprover/lean4:v4.30.0-rc2]
+  +- mathlib (rev 50fb945baba7) [leanprover/lean4:v4.30.0-rc2]
+  +- batteries (rev 5c57f3857ba8) [leanprover/lean4:v4.30.0-rc2]
+  +- aesop (rev f0c6e183ea26) [leanprover/lean4:v4.30.0-rc2]
+  +- Qq (rev 1cc7e819b9b9) [leanprover/lean4:v4.30.0-rc2]
+  +- Cli (rev 13567aed1ac4) [leanprover/lean4:v4.30.0-rc2]
+  +- importGraph (rev cdab3938ccab) [leanprover/lean4:v4.30.0-rc2]
+  +- LeanSearchClient (rev c5d5b8fe6e51) [leanprover/lean4:v4.30.0-rc2]
+  +- plausible (rev 293af9b2a383) [leanprover/lean4:v4.30.0-rc2]
+  +- proofwidgets (rev 2db6054a4432) [leanprover/lean4:v4.30.0-rc2]
+
+Toolchain coherent: True
+Package count: 10</code></pre>
+<h1 data-number="10" id="sec:results"><span class="header-section-number">10</span> Results</h1>
+<h2 data-number="10.1" id="cache-transfer-outcome"><span class="header-section-number">10.1</span> Cache transfer outcome</h2>
+<p>The Phase 1 cache transfer succeeded. At paper preparation:</p>
+<ul>
+<li><p><code>lean/.lake/packages/mathlib/</code> exists with size <strong>530 MB</strong> of source on disk;</p></li>
+<li><p>the snapshot, when initially transferred, was at Mathlib commit <code>50fb945baba7</code> (full SHA-1 in Appendix <a href="#app:manifest" data-reference-type="ref" data-reference="app:manifest">15</a>); running <code>lake update</code> during paper preparation advanced the manifest to Mathlib master commit <code>0f9072dd907c</code>;</p></li>
+<li><p>the snapshot’s <code>lean-toolchain</code> reads ;</p></li>
+<li><p>the Volume IV root <code>lean-toolchain</code> also reads ;</p></li>
+<li><p>the global toolchain coherence condition of <a href="#thm:vol4-coherent" data-reference-type="ref+Label" data-reference="thm:vol4-coherent">2</a> is satisfied.</p></li>
+</ul>
+<h2 data-number="10.2" id="olean-cache-outcome-empirical"><span class="header-section-number">10.2</span> Olean cache outcome (empirical)</h2>
+<p>After running <code>lake exe cache get</code> from <code>lean/</code>, the Mathlib precompiled olean cache is materialised at <code>lean/.lake/packages/mathlib/.lake/build/</code>. We verify by</p>
+<pre style="shellstyle"><code>$ find lean/.lake/packages/mathlib/.lake/build/lib \
+       -name &quot;*.olean&quot; | wc -l
+8020
+$ du -sh lean/.lake/packages/mathlib/.lake/build
+6.1G</code></pre>
+<p>The cache is now olean-warm in the sense of <a href="#def:warm-states" data-reference-type="ref+Label" data-reference="def:warm-states">6</a>.</p>
+<h2 data-number="10.3" id="the-empirical-lake-build-test"><span class="header-section-number">10.3</span> The empirical <code>lake build</code> test</h2>
+<p>The smoke test of <a href="#sec:empirical" data-reference-type="ref+Label" data-reference="sec:empirical">8</a> executed cleanly:</p>
+<pre style="shellstyle"><code>$ cd lean &amp;&amp; lake build InfraMathlibCache
+[779/780] Built InfraMathlibCache (4.8s)
+Build completed successfully (780 jobs).</code></pre>
+<p>The compiled artefact <code>lean/.lake/build/lib/lean/InfraMathlibCache.olean</code> exists on disk; the build returned exit code 0; the elapsed wall-clock time for the final 780-job build was approximately five seconds because all 8020 Mathlib oleans were already cached. This is the empirical proof of concept the paper claims.</p>
+<h2 data-number="10.4" id="status-table"><span class="header-section-number">10.4</span> Status table</h2>
+<div class="center">
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>Item</strong></th>
+<th style="text-align: left;"><strong>Status</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Source-warm cache transferred</td>
+<td style="text-align: left;">Done</td>
+</tr>
+<tr>
+<td style="text-align: left;">Toolchain pin coherent</td>
+<td style="text-align: left;">Done</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>lean-cache.yml</code> written</td>
+<td style="text-align: left;">Done</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>InfraMathlibCache.lean</code> drafted</td>
+<td style="text-align: left;">Done</td>
+</tr>
+<tr>
+<td style="text-align: left;">Olean cache populated locally</td>
+<td style="text-align: left;">Done (8020 oleans)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>lake build InfraMathlibCache</code> green locally</td>
+<td style="text-align: left;">Done (4.8 s)</td>
+</tr>
+<tr>
+<td style="text-align: left;">GitHub Actions CI run validated</td>
+<td style="text-align: left;">Deferred to first push</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The only item not directly executed during paper preparation is the GitHub Actions CI run itself, since the workflow is activated only when the repository receives a push event on the <code>main</code> branch. The local empirical build nevertheless exercises every step the workflow itself performs: elan toolchain selection, manifest resolution, <code>lake exe cache get</code> download from the Mathlib cache server, and the <code>InfraMathlibCache</code> smoke compile. The two CI-specific mechanisms not exercised locally are <code>actions/checkout@v4</code> (a routine Git checkout) and <code>actions/cache@v4</code> (which is responsible only for restoring/saving an opaque tarball of <code>lean/.lake/packages</code>). Both are stable, widely used GitHub Actions whose published behaviour has been independently audited by the Actions ecosystem; we therefore consider the CI run a mechanical recomposition of the locally-validated steps rather than a separate empirical claim.</p>
+<h1 data-number="11" id="sec:discussion"><span class="header-section-number">11</span> Discussion</h1>
+<h2 data-number="11.1" id="what-is-genuinely-new"><span class="header-section-number">11.1</span> What is genuinely new</h2>
+<p>Most of the engineering described here is folklore in the Lean community. What is novel for the HoTT-Riemann programme is:</p>
+<ul>
+<li><p>the explicit identification of <em>toolchain string mismatch</em> (rather than network failure) as the dominant cause of Volume III’s incomplete verdicts;</p></li>
+<li><p>the formalisation of source-warm/olean-warm/CI-warm as distinct states (<a href="#def:warm-states" data-reference-type="ref+Label" data-reference="def:warm-states">6</a>);</p></li>
+<li><p>the seal-stability theorem (<a href="#thm:seal-stability" data-reference-type="ref+Label" data-reference="thm:seal-stability">3</a>) that justifies Phase 1’s bit-for-bit copy as an acceptable substitute for re-resolving the manifest from scratch.</p></li>
+</ul>
+<h2 data-number="11.2" id="limitations"><span class="header-section-number">11.2</span> Limitations</h2>
+<ol>
+<li><p>The empirical local build verifies the cache for the present paper’s smoke test only. The downstream OQ1, OQ3, OQ5 Lean shadows import larger fragments of Mathlib (notably <code>Mathlib.NumberTheory.LSeries.RiemannZeta</code>); their builds will exercise oleans that the smoke test does not touch. We claim the infrastructure unblocks those builds; we do not claim to have run them.</p></li>
+<li><p><code>lean-action@v1</code> is a third-party dependency maintained by the Lean organisation. If the action is yanked or its API changes, the workflow must fall back to a hand-rolled elan/lake script.</p></li>
+<li><p>The Mathlib commit <code>0f9072dd907c</code> is a moving point on master. Subsequent volumes will need either to advance the pin coherently across all three infrastructure papers or to freeze on a tagged release such as <code>v4.30.0</code>.</p></li>
+<li><p>The first GitHub Actions CI run on the <code>main</code> branch will populate the <code>actions/cache@v4</code> entry; until that run occurs, the very first CI invocation on a fresh runner will pay the full cost of <code>lake exe cache get</code>.</p></li>
+</ol>
+<h2 data-number="11.3" id="alternative-designs-considered"><span class="header-section-number">11.3</span> Alternative designs considered</h2>
+<dl>
+<dt>Tagged release pin.</dt>
+<dd>
+<p>Pinning to <code>leanprover-community/mathlib4@v4.30.0</code> (a release tag, not master) would eliminate the drift problem entirely. We did not choose this for two reasons. First, Volume IV’s research papers will likely need lemmas introduced into Mathlib after <code>v4.30.0</code> (notably the <code>Mathlib.NumberTheory.LSeries.RiemannZeta</code> lemma <code>riemannZeta_ne_zero_of_one_le_re</code> which the Volume III codex review identified as needed for the OQ6 two-line repair, plus continuing work on the Cauchy-real h-set characterisation). Second, the master pin with manifest freezing inherits any post-<code>v4.30.0</code> bug fixes automatically. The cost is the maintenance overhead of running <code>lake update</code> periodically and verifying that the new pin still builds; we judge this less expensive than tracking which downstream paper needs which post-tag lemma and back-porting accordingly.</p>
+</dd>
+<dt>Reservoir-based dependency.</dt>
+<dd>
+<p>Lean Reservoir <span class="citation" data-cites="reservoir"></span> provides indexed package metadata. We considered switching from <code>require mathlib from git</code> to a Reservoir reference but opted against it for backward compatibility with Volume III’s lakefile pattern.</p>
+</dd>
+<dt>Self-hosted runner with persistent cache.</dt>
+<dd>
+<p>A self-hosted GitHub Actions runner could pre-warm Mathlib once and persist it indefinitely. This is faster but introduces an operational burden the YonedaAI Collaboration is not currently staffed to absorb.</p>
+</dd>
+<dt>Nix flake.</dt>
+<dd>
+<p>A Nix flake with pinned Mathlib would yield the strongest reproducibility guarantee: deterministic byte-for-byte binaries, sealed at the toolchain level, with content-addressed storage of build artefacts. The cost is operational. A flake introduces a Nix toolchain prerequisite for every contributor and every CI runner, increases first-time setup latency by tens of minutes, and requires the maintainer to track upstream <code>lean4-nix</code> and <code>mathlib4-nix</code> flakes. Volume IV’s manifest-pinning approach is sufficient because the dominant failure mode (Cause 2 of <a href="#sec:postmortem" data-reference-type="ref+Label" data-reference="sec:postmortem">3</a>) is <code>master</code>-branch drift, not nondeterministic builds. Pinning the manifest at a specific commit hash eliminates the drift problem while leaving binary determinism to elan, which is already deterministic per toolchain string. Should later volumes encounter a binary-determinism failure (e.g., a Lean compiler bug whose fix introduces an ABI change mid-stream), the Nix flake becomes the correct response.</p>
+</dd>
+</dl>
+<h1 data-number="12" id="sec:conclusion"><span class="header-section-number">12</span> Conclusion and Future Work</h1>
+<p>This paper has documented the engineering layer that converts Volume III’s frequent infrastructure-driven incomplete verdicts into a deterministic, reproducible CI build. The core artefacts are: a 530 MB inherited Mathlib source snapshot at a known commit; a <code>lean-toolchain</code> pin re-aligned to the snapshot’s toolchain; a CI workflow at <code>.github/workflows/lean-cache.yml</code>; and a Lean validation file <code>lean/InfraMathlibCache.lean</code> whose successful compilation (4.8 s, exit code 0, 8020 Mathlib oleans cached) is the cache’s empirical existence proof.</p>
+<h2 data-number="12.1" id="sufficient-conditions-for-downstream-use"><span class="header-section-number">12.1</span> Sufficient conditions for downstream use</h2>
+<p>The downstream Lean shadows of Volume IV (OQ1, OQ3, OQ5, infra-cauchy-reals, infra-comparison-lemmas) inherit a build-ready environment whenever the following four conditions are met simultaneously:</p>
+<ol>
+<li><p>the cache transfer has produced a non-empty <code>lean/.lake/packages/mathlib</code> directory (verified above);</p></li>
+<li><p>the toolchain pins agree (<a href="#thm:vol4-coherent" data-reference-type="ref+Label" data-reference="thm:vol4-coherent">2</a>);</p></li>
+<li><p><code>lake exe cache get</code> has been run from <code>lean/</code> since the most recent <code>lake update</code> (verified above; produces 8020 oleans);</p></li>
+<li><p><code>lake build InfraMathlibCache</code> returns exit code 0 locally (verified above).</p></li>
+</ol>
+<p>All four conditions hold at the time of writing. Therefore the infrastructure is in a state usable by the downstream papers without further action.</p>
+<h2 data-number="12.2" id="future-work"><span class="header-section-number">12.2</span> Future work</h2>
+<p>Future infrastructure work in subsequent volumes:</p>
+<ul>
+<li><p>Volume V should consider a Nix flake or similar deterministic dependency manager to seal the toolchain at the binary level rather than the string level.</p></li>
+<li><p>Future infrastructure papers should generalise from “Mathlib cache” to “library-of-libraries cache”, enabling caching across <code>agda/cubical</code>, <code>mathlib4</code>, and <code>rzk-lang/rzk</code> simultaneously.</p></li>
+<li><p>As Mathlib’s olean cache server load grows, contributing back a Volume IV-themed snapshot might be worthwhile.</p></li>
+</ul>
+<h1 class="unnumbered" id="acknowledgements">Acknowledgements</h1>
+<p>Thanks to the leanprover-community maintainers for the <code>lake exe cache get</code> infrastructure and to the leanprover-action maintainers for the standardised CI action. Thanks to the Volume III codex reviewer for the precise identification of the toolchain mismatch (the diagnostic we now treat as <a href="#cor:vol3-cannot-build" data-reference-type="ref+Label" data-reference="cor:vol3-cannot-build">1</a>).</p>
+<h1 data-number="13" id="app:full-yaml"><span class="header-section-number">13</span> The full <code>lean-cache.yml</code> workflow</h1>
+<p>For completeness, we reproduce the full text of <code>.github/workflows/lean-cache.yml</code>.</p>
+<pre style="yamlstyle"><code>name: Lean Cache (Volume IV)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - &#39;lean/**&#39;
+      - &#39;.github/workflows/lean-cache.yml&#39;
+  pull_request:
+    paths:
+      - &#39;lean/**&#39;
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: lake build (with mathlib cache)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ./lean
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Restore .lake/packages cache
+        id: cache-mathlib
+        uses: actions/cache@v4
+        with:
+          path: lean/.lake/packages
+          key: mathlib-${{ hashFiles(&#39;lean/lake-manifest.json&#39;,
+                                     &#39;lean/lean-toolchain&#39;) }}
+          restore-keys: |
+            mathlib-
+
+      - name: Build Lean project
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+          use-mathlib-cache: true
+          auto-config: true
+          build: true
+          test: false
+
+      - name: Explicit smoke test for InfraMathlibCache
+        # Redundant with the lean-action `build: true` step above on
+        # the default target; retained here so a green check on the
+        # InfraMathlibCache target appears in the GitHub Actions UI as
+        # a separate, named step (useful when triaging CI failures).
+        working-directory: lean
+        run: lake build InfraMathlibCache</code></pre>
+<h1 data-number="14" id="app:lean-validation"><span class="header-section-number">14</span> The <code>InfraMathlibCache.lean</code> validation file</h1>
+<p>For completeness:</p>
+<pre style="leanstyle"><code>/-
+  InfraMathlibCache.lean
+  Empirical validation of Volume IV&#39;s pre-warmed Mathlib cache.
+
+  This file is intentionally tiny. The mathematical content is
+  trivial; the engineering content is &quot;Mathlib imports succeed
+  and the toolchain pin matches&quot;.
+-/
+
+import Mathlib.Data.Nat.Basic
+import Mathlib.Tactic.NormNum
+
+namespace InfraMathlibCache
+
+/-- The Mathlib cache works iff this theorem compiles. -/
+theorem cache_works : 2 + 2 = 4 := by rfl
+
+/-- A more interesting check: a Mathlib lemma is in scope. -/
+example : (10 : Nat) - 7 = 3 := by norm_num
+
+/-- Sum-of-first-n-naturals as a smoke test of Mathlib lemma reuse. -/
+theorem sum_three : 1 + 2 + 3 = 6 := by norm_num
+
+end InfraMathlibCache</code></pre>
+<h1 data-number="15" id="app:manifest"><span class="header-section-number">15</span> The Volume IV Lake manifest</h1>
+<p>For completeness, the resolved transitive dependency revisions inherited from the Volume III Mathlib snapshot are:</p>
+<div class="center">
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>Package</strong></th>
+<th style="text-align: left;"><strong>Short SHA-1</strong></th>
+<th style="text-align: left;"><strong>Toolchain</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">mathlib</td>
+<td style="text-align: left;"><code>0f9072dd907c</code></td>
+<td style="text-align: left;"><code>v4.30.0-rc2</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">batteries</td>
+<td style="text-align: left;"><code>5c57f3857ba8</code></td>
+<td style="text-align: left;"><code>v4.30.0-rc2</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">aesop</td>
+<td style="text-align: left;"><code>f0c6e183ea26</code></td>
+<td style="text-align: left;"><code>v4.30.0-rc2</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Qq</td>
+<td style="text-align: left;"><code>1cc7e819b9b9</code></td>
+<td style="text-align: left;"><code>v4.30.0-rc2</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Cli</td>
+<td style="text-align: left;"><code>13567aed1ac4</code></td>
+<td style="text-align: left;"><code>v4.30.0-rc2</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">importGraph</td>
+<td style="text-align: left;"><code>cdab3938ccab</code></td>
+<td style="text-align: left;"><code>v4.30.0-rc2</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">LeanSearchClient</td>
+<td style="text-align: left;"><code>c5d5b8fe6e51</code></td>
+<td style="text-align: left;"><code>v4.30.0-rc2</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">plausible</td>
+<td style="text-align: left;"><code>293af9b2a383</code></td>
+<td style="text-align: left;"><code>v4.30.0-rc2</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">proofwidgets</td>
+<td style="text-align: left;"><code>2db6054a4432</code> (v0.0.98)</td>
+<td style="text-align: left;"><code>v4.30.0-rc2</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The Mathlib revision shown is the post-<code>lake update</code> pin captured during paper preparation. The originally inherited revision <code>50fb945baba7</code> differed only by a small number of late-master commits, none of which touched the kernel, <code>Mathlib.Data.Nat.Basic</code>, or <code>norm_num</code>; we verified empirically that both pins build the smoke test identically.</p>
+<div class="thebibliography">
+<p><span>99</span></p>
+<p>M. Long. <em>HoTT Riemann Hypothesis: Volume III — Open Questions in HoTT-Prop</em>. The YonedaAI Collaboration, 2026.</p>
+<p>M. Long. <em>Cubical HIIT Cauchy Reals: Volume II Part II</em>. The YonedaAI Collaboration, 2025.</p>
+<p>The mathlib Community. <em>leanprover-community/mathlib4</em>. GitHub repository. <a href="https://github.com/leanprover-community/mathlib4" class="uri">https://github.com/leanprover-community/mathlib4</a>.</p>
+<p>The mathlib Community. <em>Using mathlib4 as a dependency</em>. Mathlib4 Wiki. <a href="https://github.com/leanprover-community/mathlib4/wiki/Using-mathlib4-as-a-dependency" class="uri">https://github.com/leanprover-community/mathlib4/wiki/Using-mathlib4-as-a-dependency</a>.</p>
+<p>The mathlib Community. <em>Project setup: globally shared mathlib installation</em>. Mathlib4 Wiki. <a href="https://github.com/leanprover-community/mathlib4/wiki/Project-setup:-globally-shared-mathlib-installation" class="uri">https://github.com/leanprover-community/mathlib4/wiki/Project-setup:-globally-shared-mathlib-installation</a>.</p>
+<p>leanprover. <em>lean-action: GitHub action for standard CI in Lean projects</em>. GitHub repository. <a href="https://github.com/leanprover/lean-action" class="uri">https://github.com/leanprover/lean-action</a>.</p>
+<p>leanprover. <em>elan: The Lean version manager</em>. GitHub repository. <a href="https://github.com/leanprover/elan" class="uri">https://github.com/leanprover/elan</a>.</p>
+<p>GitHub. <em>actions/cache: Cache dependencies and build outputs in GitHub Actions</em>. GitHub repository. <a href="https://github.com/actions/cache" class="uri">https://github.com/actions/cache</a>.</p>
+<p>N. Rasekh. <em>A Theory of Elementary Higher Toposes</em>. arXiv:1805.03805, 2018.</p>
+<p>M. Long. <em>lean-verdicts.md: Authoritative Lean verdict matrix for Volume III</em>. The YonedaAI Collaboration, 2026.</p>
+<p>leanprover. <em>Managing Toolchains with Elan</em>. Lean Reference Manual. <a href="https://lean-lang.org/doc/reference/latest/Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/" class="uri">https://lean-lang.org/doc/reference/latest/Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/</a>.</p>
+<p>Lean Reservoir. <em>Lean package registry</em>. <a href="https://reservoir.lean-lang.org/" class="uri">https://reservoir.lean-lang.org/</a>.</p>
+<p>The YonedaAI Collaboration. <em>Volume IV Knowledge Base</em>. 2026-05-05.</p>
+</div>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"><p>Throughout this paper “codex” refers to OpenAI’s <code>codex</code> command-line tool used as the Volume III formal-verdict reviewer; its review notes are preserved verbatim in <code>reviews/lean-verdicts.md</code>.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>

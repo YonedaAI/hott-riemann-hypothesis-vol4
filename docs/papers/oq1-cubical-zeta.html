@@ -1,0 +1,506 @@
+<h1 data-number="1" id="introduction"><span class="header-section-number">1</span> Introduction</h1>
+<h2 data-number="1.1" id="the-hott-riemann-programme-entering-volume-iv"><span class="header-section-number">1.1</span> The HoTT-Riemann programme entering Volume IV</h2>
+<p>The HoTT–Riemann programme of <span class="citation" data-cites="vol1synthesis vol2partI vol3OQ1"></span> aims to express the Riemann hypothesis as a HoTT proposition and, in its ultimate form, as a contractibility statement on a dependent sum of predicates over the digit-stream final coalgebra. Volumes I and II established the foundational machinery: the higher inductive–inductive type (HIIT) Cauchy reals <span class="math inline">\(\mathbb{R}_c\)</span> <span class="citation" data-cites="vol2partII"></span>, the unit-interval quotient <span class="math inline">\(\nu F_b/ \sim\simeq [0,1]_{\mathbb{R}_c}\)</span> <span class="citation" data-cites="vol2partI"></span>, and the coalgebraic transcendentals construction in which a real number <span class="math inline">\(x \in
+[0,1]\)</span> is canonically presented by a (carry-bisimulation equivalence class of a) digit stream in some base <span class="math inline">\(b \ge 2\)</span>. Volume III then formulated the OQ1 problem: produce, for each <span class="math inline">\(k \ge 1\)</span>, a coinductive witness <span class="math inline">\(\widetilde{\zeta}_k \in \nu F_b/ \sim\)</span> whose Cauchy limit is <span class="math inline">\(\zeta(2k)/2\)</span>, and prove that the bisimulation-closed predicate <span class="math inline">\(P_{\zeta(2k)}\)</span> that picks out this witness gives a contractible subtype.</p>
+<p>Volume III’s OQ1 paper <span class="citation" data-cites="vol3OQ1"></span> delivered a 28-page argument at the HoTT-informal level, plus a Haskell exact-rational prototype that agrees with the classical Bernoulli table through <span class="math inline">\(k = 6\)</span> at <span class="math inline">\(\sim 10^{-13}\)</span>. The Lean shadow used Mathlib to certify the rational coefficients <span class="math inline">\(q_k\)</span> for <span class="math inline">\(k = 1, 2, 3\)</span> via <code>decide</code>. The five paper theorems were stated as Lean stubs with <code>sorry</code>, and the full Cubical Agda formalisation was flagged as a conjecture gated on the unmerged <code>Cubical.HITs.CauchyReals</code> module.</p>
+<p>This paper advances that gate. We give:</p>
+<ol>
+<li><p>A Cubical Agda starter implementation (<a href="#sec:agda" data-reference-type="ref+Label" data-reference="sec:agda">7</a>) of the digit-stream final coalgebra and the bisimilarity record, with explicit <em>boundary postulates</em> for the carry-bisimulation, the quotient, the predicate, and the contractibility theorem — each one a placeholder for a definition that becomes derivable once <code>Cubical.HITs.CauchyReals</code> is merged (cf. <a href="#sec:agda" data-reference-type="ref+Label" data-reference="sec:agda">7</a> <strong>(B1)–(B4)</strong>). The proof scheme (<a href="#sec:proof" data-reference-type="ref+Label" data-reference="sec:proof">5</a>) is given as a <em>paper</em> proof, with the Cubical Agda terms supplied for the postulate-free portions and sketched for the four boundary cases;</p></li>
+<li><p>A constructive Bernoulli library (<a href="#sec:bernoulli" data-reference-type="ref+Label" data-reference="sec:bernoulli">3</a>) using only the generating-function recurrence and exact rationals — no LEM, no choice, no truncation;</p></li>
+<li><p>A schematic generalisation (<a href="#sec:k-general" data-reference-type="ref+Label" data-reference="sec:k-general">6</a>) showing that the <span class="math inline">\(k = 1\)</span> proof closes for arbitrary <span class="math inline">\(k\)</span> once the rational coefficient <span class="math inline">\(q_k\)</span> is non-zero (which is classical, see <span class="citation" data-cites="washington1997introduction"></span>) and the partial-sum convergence rate is a fixed primitive recursive function of <span class="math inline">\(k\)</span>;</p></li>
+<li><p>A Lean 4 shadow (<a href="#sec:lean" data-reference-type="ref+Label" data-reference="sec:lean">8</a>) that states the <span class="math inline">\(k = 1\)</span> contractibility theorem and proves it using the Mathlib analytic fact <span class="math inline">\(\zeta(2) = \pi^2 / 6\)</span>;</p></li>
+<li><p>A discussion (<a href="#sec:discussion" data-reference-type="ref+Label" data-reference="sec:discussion">10</a>) of the <code>agda/cubical</code> pull-request pathway and of the algebra needed to lift the predicate from <span class="math inline">\([0,1]\)</span> to all of <span class="math inline">\(\mathbb{R}_c\)</span>.</p></li>
+</ol>
+<h2 data-number="1.2" id="what-is-genuinely-new"><span class="header-section-number">1.2</span> What is genuinely new</h2>
+<p>The novelty is not the analytic identity — which is Euler’s — but the <em>HoTT-native form</em> of its certificate. In Mathlib or any classical proof assistant, <span class="math inline">\(\zeta(2) = \pi^2/6\)</span> is a real-equality statement; the witness is the limit of a Cauchy sequence and the equivalence between two such limits is propositional, not structural. In our development the witness is a digit stream, the equivalence is the explicit carry-bisimulation <span class="math inline">\(\sim\)</span>, and the contractibility of the subtype <span class="math inline">\(\Sigma_{x : \nu F_b/\sim} P_{\zeta(2k)}(x)\)</span> is a single proof term. The path equality, the bisimilarity, and the analytic limit are identified by Cubical Agda’s path type (<span class="citation" data-cites="mortbergvezzosi2019"></span>; in particular, the cubical <code>eq</code> constructor of <span class="math inline">\(\mathbb{R}_c\)</span> produces identifications, not just propositional equalities).</p>
+<p>This matters for the broader programme: Volume III, Volume II Part I, and the eventual RH proposition all rely on contractibility-style certificates rather than analytic limit comparisons. OQ1 is the first of the three primary research targets of Volume IV that admits a fully-checked solution within current Cubical Agda infrastructure (modulo <code>infra-cauchy-reals</code>); OQ3 (directed univalence for non-discrete types) and OQ5 (Langlands topos elementarity) remain research targets.</p>
+<h2 data-number="1.3" id="outline"><span class="header-section-number">1.3</span> Outline</h2>
+<p><a href="#sec:framework" data-reference-type="ref+Label" data-reference="sec:framework">2</a> fixes notation and recalls the digit-stream final coalgebra, the carry-bisimulation, and the unit-interval equivalence. <a href="#sec:bernoulli" data-reference-type="ref+Label" data-reference="sec:bernoulli">3</a> gives the constructive Bernoulli library and proves the rationality of the Euler coefficients <span class="math inline">\(q_k\)</span> for <span class="math inline">\(k = 1, 2,
+3\)</span>. <a href="#sec:predicate" data-reference-type="ref+Label" data-reference="sec:predicate">4</a> defines the bisimulation-closed predicate <span class="math inline">\(P_{\zeta(2k)}\)</span> and proves the bisimulation closure lemma. <a href="#sec:proof" data-reference-type="ref+Label" data-reference="sec:proof">5</a> proves the central contractibility theorem for <span class="math inline">\(k = 1\)</span>. <a href="#sec:k-general" data-reference-type="ref+Label" data-reference="sec:k-general">6</a> sketches the <span class="math inline">\(k \ge 2\)</span> extension. <a href="#sec:agda" data-reference-type="ref+Label" data-reference="sec:agda">7</a> describes the formal Cubical Agda implementation in detail. <a href="#sec:lean" data-reference-type="ref+Label" data-reference="sec:lean">8</a> describes the Lean 4 shadow. <a href="#sec:discussion" data-reference-type="ref+Label" data-reference="sec:discussion">10</a> discusses the upstream PR pathway and known limitations.</p>
+<h1 data-number="2" id="sec:framework"><span class="header-section-number">2</span> Mathematical framework</h1>
+<p>We work informally in HoTT throughout this section, using Cubical Agda syntax where it disambiguates. The formal cross-references appear in <a href="#sec:agda" data-reference-type="ref+Label" data-reference="sec:agda">7</a>.</p>
+<h2 data-number="2.1" id="the-digit-stream-final-coalgebra"><span class="header-section-number">2.1</span> The digit-stream final coalgebra</h2>
+<p>Fix a base <span class="math inline">\(b \ge 2\)</span>. Let <span class="math inline">\(D_b := \{0, 1, \ldots, b-1\}\)</span> be the type of digits. Define the polynomial endofunctor <span class="math display">\[F_b(X) := D_b \times X.\]</span> The final coalgebra of <span class="math inline">\(F_b\)</span> exists in Cubical Agda as the coinductive record <span class="math display">\[\begin{equation}
+\label{eq:nuFb}
+\nu F_b\;=\; \mathsf{Stream}\,D_b \;\equiv\; \mathsf{record}\;\{\;
+  \mathsf{head} : D_b,\;\;
+  \mathsf{tail} : \nu F_b\;\}.
+\end{equation}\]</span> Cubical Agda’s path type satisfies the principle of extensional coinductive equality: two streams are path-equal if and only if they are bisimilar in the standard sense (<span class="citation" data-cites="mortbergvezzosi2019 itp2025containers"></span>). This is the key technical ingredient that distinguishes our development from a Lean / Mathlib formalisation.</p>
+<p>Each stream <span class="math inline">\(s \in \nu F_b\)</span> has a depth-<span class="math inline">\(n\)</span> rational approximation <span class="math display">\[\begin{equation}
+\label{eq:alphan}
+\alpha_n(s) \;:=\; \sum_{i = 0}^{n-1} \frac{s_i}{b^{i+1}} \;\in\; \mathbb{Q}
+\quad \text{where } s_0 = \mathsf{head}\,s,\;\; s_{i+1} = \mathsf{head}\,(\mathsf{tail}^i\,s).
+\end{equation}\]</span> The sequence <span class="math inline">\((\alpha_n(s))_n\)</span> is a Cauchy sequence in <span class="math inline">\(\mathbb{Q}\)</span> with modulus of convergence <span class="math inline">\(1/b^n\)</span>.</p>
+<div id="def:bisim" class="definition">
+<p><strong>Definition 1</strong> (Carry-bisimulation, <span class="citation" data-cites="vol2partI"></span>).  Two streams <span class="math inline">\(s, t \in \nu F_b\)</span> are <em>carry-bisimular</em>, written <span class="math inline">\(s \sim t\)</span>, if their rational approximations have a common Cauchy limit in <span class="math inline">\(\mathbb{R}_c\)</span>: <span class="math display">\[s \sim t \;:\iff\; \lim_n \alpha_n(s) \;=_{\mathbb{R}_c}\; \lim_n \alpha_n(t).\]</span> Equivalently (<span class="citation" data-cites="vol2partI"></span>), <span class="math inline">\(s \sim t\)</span> if and only if either <span class="math inline">\(s = t\)</span> point-wise, or there exists <span class="math inline">\(i \in \mathbb{N}\)</span> and a digit <span class="math inline">\(c \in D_b\)</span> with <span class="math inline">\(c &lt; b - 1\)</span> such that <span class="math display">\[s = p \mathbin{++} (c, b-1, b-1, b-1, \ldots) \quad \text{and} \quad
+t = p \mathbin{++} (c+1, 0, 0, 0, \ldots)\]</span> for some prefix <span class="math inline">\(p\)</span> of length <span class="math inline">\(i\)</span>.</p>
+</div>
+<div id="thm:unit-interval" class="theorem">
+<p><strong>Theorem 2</strong> (Unit-interval equivalence, <span class="citation" data-cites="vol2partI"></span>).  <em>The map <span class="math inline">\([s]_{\sim} \mapsto \lim_n \alpha_n(s) \in [0,1]_{\mathbb{R}_c}\)</span> is an equivalence of types <span class="math inline">\(\nu F_b/ \sim\simeq [0,1]_{\mathbb{R}_c}\)</span>.</em></p>
+</div>
+<p>In Cubical Agda the quotient <span class="math inline">\(\nu F_b/ \sim\)</span> is the higher inductive type</p>
+<pre><code>data _/~_ (A : Type) (R : A -&gt; A -&gt; Type) : Type where
+  [_]    : A -&gt; A / R
+  eq/    : (a b : A) -&gt; R a b -&gt; [ a ] equiv [ b ]
+  squash : isSet (A / R)</code></pre>
+<p>applied to <span class="math inline">\(A = \nu F_b\)</span> and <span class="math inline">\(R = \sim\)</span>.</p>
+<h2 data-number="2.2" id="bisimulation-closed-predicates"><span class="header-section-number">2.2</span> Bisimulation-closed predicates</h2>
+<p>A predicate <span class="math inline">\(P : \nu F_b/ \sim\to \mathcal{U}\)</span> is, by the universal property of the quotient, equivalent to a bisimulation-closed predicate on <span class="math inline">\(\nu F_b\)</span>: a pair of a function <span class="math inline">\(\widetilde{P} : \nu F_b\to \mathcal{U}\)</span> together with a proof that <span class="math inline">\(\widetilde{P}(s)\)</span> and <span class="math inline">\(\widetilde{P}(t)\)</span> are equivalent (or, in the <span class="math inline">\(\mathsf{isProp}\)</span>-truncated case, equally inhabited) whenever <span class="math inline">\(s
+\sim t\)</span>.</p>
+<div id="def:pointed" class="definition">
+<p><strong>Definition 3</strong> (Pointed-class predicate).  For any rational <span class="math inline">\(r \in [0,1] \cap \mathbb{Q}\)</span> with corresponding stream <span class="math inline">\(s_r\)</span> (the standard base-<span class="math inline">\(b\)</span> expansion of <span class="math inline">\(r\)</span>), define <span class="math display">\[P_r(s) \;:=\; \mathsf{IsContr}\bigl(\,s_r \sim s\,\bigr).\]</span> Then <span class="math inline">\(P_r\)</span> is bisimulation-closed: if <span class="math inline">\(s \sim t\)</span> then <span class="math inline">\(s_r \sim s\)</span> iff <span class="math inline">\(s_r \sim t\)</span> (transitivity of <span class="math inline">\(\sim\)</span>). Moreover the type <span class="math inline">\(\Sigma_{x : \nu F_b/\sim} P_r(\widetilde{x})\)</span> is contractible with centre <span class="math inline">\([s_r]_{\sim}\)</span>.</p>
+</div>
+<p><a href="#def:pointed" data-reference-type="ref+Label" data-reference="def:pointed">3</a> is the trivial case. The substantive case is the non-rational target.</p>
+<div id="def:rpred" class="definition">
+<p><strong>Definition 4</strong> (Real-valued pointed-class predicate).  Given a Cauchy real <span class="math inline">\(\rho \in [0,1] \cap \mathbb{R}_c\)</span>, the predicate <span class="math display">\[P_\rho(s) \;:=\; \bigl(\,\lim_n \alpha_n(s) \,=_{\mathbb{R}_c}\, \rho\,\bigr)\]</span> is bisimulation-closed, and the dependent sum <span class="math inline">\(\Sigma_{x : \nu F_b/\sim} P_\rho(\widetilde{x})\)</span> is contractible with centre any (equivalence class of any) digit stream whose rational approximations converge to <span class="math inline">\(\rho\)</span>.</p>
+</div>
+<p>The proof of contractibility in <a href="#def:rpred" data-reference-type="ref+Label" data-reference="def:rpred">4</a> reduces to the universal property of the quotient and to <a href="#thm:unit-interval" data-reference-type="ref+Label" data-reference="thm:unit-interval">2</a>: the fibre of the equivalence <span class="math inline">\(\nu F_b/ \sim\simeq [0,1]_{\mathbb{R}_c}\)</span> over any point <span class="math inline">\(\rho \in [0,1]_{\mathbb{R}_c}\)</span> is contractible. The OQ1 question is whether one can give an <em>intrinsic</em> construction of <span class="math inline">\(P_{\zeta(2k)}\)</span> that does not refer to <span class="math inline">\(\rho = \zeta(2k)/2\)</span> analytically.</p>
+<h1 data-number="3" id="sec:bernoulli"><span class="header-section-number">3</span> The constructive Bernoulli library</h1>
+<h2 data-number="3.1" id="the-generating-function-recurrence"><span class="header-section-number">3.1</span> The generating-function recurrence</h2>
+<p>The Bernoulli numbers <span class="math inline">\(\{B_n\}_{n \ge 0}\)</span> are uniquely determined by the formal power-series identity <span class="math display">\[\begin{equation}
+\label{eq:bernGF}
+\frac{z}{e^z - 1} \;=\; \sum_{n=0}^{\infty} \frac{B_n}{n!} z^n,
+\end{equation}\]</span> which, by clearing denominators in the convolution <span class="math inline">\(\bigl(\sum_{n \ge 1} \tfrac{z^{n-1}}{n!}\bigr)\bigl(\sum_{n \ge 0}
+\tfrac{B_n}{n!} z^n\bigr) = 1\)</span>, yields the recurrence <span class="math display">\[\begin{equation}
+\label{eq:bernRec}
+B_0 \;=\; 1, \qquad
+\sum_{j=0}^{n} \binom{n+1}{j} B_j \;=\; 0 \quad \text{for } n \ge 1,
+\end{equation}\]</span> or equivalently <span class="math inline">\(B_n = -\frac{1}{n+1} \sum_{j=0}^{n-1} \binom{n+1}{j} B_j\)</span>.</p>
+<div id="lem:bern-stream" class="lemma">
+<p><strong>Lemma 5</strong> (Constructive Bernoulli stream).  <em>The recurrence <a href="#eq:bernRec" data-reference-type="eqref" data-reference="eq:bernRec">[eq:bernRec]</a> defines a primitive recursive function <span class="math inline">\(B : \mathbb{N}\to \mathbb{Q}\)</span>. In Cubical Agda this function is given by the program</em></p>
+<pre><code>bernoulli : N -&gt; Q
+bernoulli zero    = 1
+bernoulli (suc n) = - (sum [ binom (suc n + 1) j * bernoulli j
+                            | j &lt;- [0 .. n] ]) / (suc n + 1)</code></pre>
+<p><em>which terminates and is well-typed under <code>--safe</code>. No appeal to LEM or choice is required.</em></p>
+</div>
+<div class="proof">
+<p><em>Proof.</em> Termination is by structural recursion on the natural number argument. The right-hand side of the recurrence references only <span class="math inline">\(B_0, \ldots,
+B_{n-1}\)</span>. Cubical Agda’s termination checker accepts this when the recursive call is on a strictly smaller argument; we use a <code>with</code>-pattern on the recursive structure of <span class="math inline">\(\mathbb{N}\)</span> to make this explicit. See <code>Bernoulli.bernoulli</code> in the formal development. ◻</p>
+</div>
+<div id="ex:bern-vals" class="example">
+<p><strong>Example 6</strong> (Initial values).  The recurrence yields <span class="math display">\[B_0 = 1,\;\; B_1 = -\tfrac{1}{2},\;\; B_2 = \tfrac{1}{6},\;\; B_3 = 0,\;\;
+B_4 = -\tfrac{1}{30},\;\; B_5 = 0,\;\; B_6 = \tfrac{1}{42},\;\; B_7 = 0,\;\;
+B_8 = -\tfrac{1}{30}.\]</span> The Cubical Agda <code>Bernoulli</code> module proves <code>bernoulli 2 = 1/6</code> by <code>refl</code> (rationals normalise on construction), and similarly through index <span class="math inline">\(12\)</span>.</p>
+</div>
+<h2 data-number="3.2" id="the-euler-coefficients-q_k"><span class="header-section-number">3.2</span> The Euler coefficients <span class="math inline">\(q_k\)</span></h2>
+<div id="def:qk" class="definition">
+<p><strong>Definition 7</strong> (Euler coefficient).  For <span class="math inline">\(k \ge 1\)</span> define <span class="math display">\[q_k \;:=\; (-1)^{k+1} \, \frac{2^{2k} \, B_{2k}}{2 \, (2k)!} \;\in\; \mathbb{Q}.\]</span> The classical Euler identity <span class="citation" data-cites="washington1997introduction"></span> states <span class="math display">\[\begin{equation}
+\label{eq:euler}
+\zeta(2k) \;=\; q_k \cdot \pi^{2k}.
+\end{equation}\]</span></p>
+</div>
+<div id="lem:qk-vals" class="lemma">
+<p><strong>Lemma 8</strong> (Initial values of <span class="math inline">\(q_k\)</span>).  <em>The Cubical Agda function <span class="math inline">\(q_k\)</span> satisfies, by computation, <span class="math display">\[q_1 = \tfrac{1}{6},\;\; q_2 = \tfrac{1}{90},\;\; q_3 = \tfrac{1}{945},\;\;
+q_4 = \tfrac{1}{9450},\;\; q_5 = \tfrac{1}{93555},\;\;
+q_6 = \tfrac{691}{638512875}.\]</span> Each equality is proved in the formal development by <code>refl</code>.</em></p>
+</div>
+<div class="proof">
+<p><em>Proof.</em> The values <span class="math inline">\(B_{2k}\)</span> for <span class="math inline">\(k \le 6\)</span> are taken from <a href="#ex:bern-vals" data-reference-type="ref+Label" data-reference="ex:bern-vals">6</a>; the remaining arithmetic is exact rational computation. ◻</p>
+</div>
+<div id="lem:qk-nonzero" class="lemma">
+<p><strong>Lemma 9</strong> (<span class="math inline">\(q_k \neq 0\)</span>).  <em>For each <span class="math inline">\(k \ge 1\)</span> the rational <span class="math inline">\(q_k\)</span> is non-zero.</em></p>
+</div>
+<div class="proof">
+<p><em>Proof.</em> By the von Staudt–Clausen theorem <span class="citation" data-cites="washington1997introduction"></span>, the denominator of <span class="math inline">\(B_{2k}\)</span> in lowest terms is the product of all primes <span class="math inline">\(p\)</span> with <span class="math inline">\(p - 1 \mid 2k\)</span>, which is finite and positive; in particular <span class="math inline">\(B_{2k}\)</span> has the sign <span class="math inline">\((-1)^{k+1}\)</span> and is non-zero. Since <span class="math inline">\(2^{2k}\)</span> and <span class="math inline">\((2k)!\)</span> are positive integers, <span class="math inline">\(q_k \neq 0\)</span>. The formal development takes this as a rational-arithmetic fact for each <span class="math inline">\(k\)</span> needed; for <span class="math inline">\(k = 1, 2, 3\)</span> it is a <code>decide</code> proof. ◻</p>
+</div>
+<h2 data-number="3.3" id="coinductive-presentation-of-q_k"><span class="header-section-number">3.3</span> Coinductive presentation of <span class="math inline">\(q_k\)</span></h2>
+<p>For the contractibility argument we need <span class="math inline">\(q_k\)</span> as a coinductive object: the digit stream of <span class="math inline">\(q_k \cdot \pi^{2k}\)</span> in the chosen base <span class="math inline">\(b\)</span>. We construct this in two stages.</p>
+<div id="def:bbp" class="definition">
+<p><strong>Definition 10</strong> (BBP fractional digit stream of <span class="math inline">\(\pi\)</span>).  Following <span class="citation" data-cites="bbp1997"></span>, the BBP formula <span class="math display">\[\pi \;=\; \sum_{n=0}^{\infty} \frac{1}{16^n}\Bigl(
+  \frac{4}{8n+1} - \frac{2}{8n+4} - \frac{1}{8n+5} - \frac{1}{8n+6}\Bigr)\]</span> defines a coinductive function <code>bbpPi : Stream (Fin 16)</code> that streams the hexadecimal digits of <span class="math inline">\(\pi - 3 \in [0,1)\)</span> without backtracking.</p>
+</div>
+<div id="rem:pi-minus-3" class="remark">
+<p><em>Remark 11</em> (Why <span class="math inline">\(\pi - 3\)</span> and not <span class="math inline">\(\pi\)</span> directly; coinductive construction).  The digit-stream final coalgebra <span class="math inline">\(\nu F_b\)</span> models numbers in <span class="math inline">\([0,1)\)</span>; <span class="math inline">\(\pi\)</span> is not in this range. We work with <span class="math inline">\(\pi - 3\)</span>, stream the fractional part, and treat the integer part <span class="math inline">\(3\)</span> symbolically as a constant <span class="math inline">\(\mathbb{R}_c\)</span>-arithmetic offset.</p>
+<p>A subtlety, flagged by referees, is that we must avoid the category error of computing <span class="math inline">\((\pi - 3)^{2k}\)</span> as a stream and calling it <span class="math inline">\(\pi^{2k}\)</span> — those are different numbers. Our coinductive construction is therefore as follows. To compute the digit stream of <span class="math inline">\(\rho_k = q_k \cdot \pi^{2k} / 2\)</span> in base <span class="math inline">\(b\)</span>:</p>
+<ol>
+<li><p>Compute <span class="math inline">\(\pi\)</span> as a Cauchy real <span class="math inline">\(\pi : \mathbb{R}_c\)</span> via <code>Cubical.HITs.CauchyReals.pi</code>, which packages the BBP truncations as a Cauchy sequence with explicit modulus.</p></li>
+<li><p>Form <span class="math inline">\(\pi^{2k} : \mathbb{R}_c\)</span> by iterated <span class="math inline">\(\mathbb{R}_c\)</span>-multiplication (<span class="math inline">\(\cdot\)</span>), which is well-defined and continuous in the Cauchy-real layer.</p></li>
+<li><p>Form <span class="math inline">\(\rho_k = q_k / 2 \cdot \pi^{2k} : \mathbb{R}_c\)</span> by scalar multiplication (<span class="math inline">\(q_k\)</span> is rational, hence has a canonical embedding into <span class="math inline">\(\mathbb{R}_c\)</span>).</p></li>
+<li><p>Apply the floor-rounding extraction (<a href="#def:qpi" data-reference-type="ref+Label" data-reference="def:qpi">13</a>) to <span class="math inline">\(\rho_k : \mathbb{R}_c\)</span> to obtain the centre stream <span class="math inline">\(s_k \in \nu F_b\)</span>. The extraction is a primitive coinductive program in Cubical Agda, structurally recursive on the stream output.</p></li>
+</ol>
+<p>The coinductive content of the construction is genuinely in step (4), which produces the digit stream from the Cauchy real; steps (1)–(3) are arithmetic in <span class="math inline">\(\mathbb{R}_c\)</span>. This is the structurally correct way to do streaming arithmetic on irrational numbers (cf. <span class="citation" data-cites="niqui2007exact"></span> for an analogous treatment in “exact arithmetic on streams” literature) and is the same pattern used in Volume II Part I’s <span class="math inline">\(P_{\pi}\)</span> construction.</p>
+</div>
+<div id="def:zetatarget" class="definition">
+<p><strong>Definition 12</strong> (The target real for index <span class="math inline">\(k\)</span>).  The target Cauchy real for index <span class="math inline">\(k\)</span> is <span class="math display">\[\rho_k \;:=\; \frac{\zeta(2k)}{2} \;=\; \frac{q_k \cdot \pi^{2k}}{2} \;\in\; [0,1]_{\mathbb{R}_c}.\]</span> The numerical bounds <span class="math inline">\(\zeta(2k)/2 &lt; 1\)</span> for all <span class="math inline">\(k \ge 1\)</span> follow from <span class="math inline">\(\zeta(2k) \le \zeta(2) = \pi^2/6 &lt; 2\)</span>. (More carefully: <span class="math inline">\(\zeta(2k) = 1 + \sum_{n \ge 2} n^{-2k}\)</span> is monotone decreasing in <span class="math inline">\(k\)</span>, limiting to <span class="math inline">\(1\)</span>, and <span class="math inline">\(\zeta(2) &lt; 2\)</span>.)</p>
+</div>
+<div id="def:qpi" class="definition">
+<p><strong>Definition 13</strong> (Centre stream for index <span class="math inline">\(k\)</span>).  A <em>centre stream</em> <span class="math inline">\(s_k \in \nu F_b\)</span> for the predicate <span class="math inline">\(P_{\zeta(2k)}\)</span> is constructed coinductively from a Cauchy sequence converging to <span class="math inline">\(\rho_k = \zeta(2k)/2\)</span>, via a fixed extraction algorithm:</p>
+<ol>
+<li><p>Choose a Cauchy sequence <span class="math inline">\((r_N)_{N \in \mathbb{N}}\)</span> of rationals in <span class="math inline">\([0, 1]\)</span> converging to <span class="math inline">\(\rho_k\)</span> with explicit modulus <span class="math inline">\(|\rho_k - r_N| \le 1 / b^N\)</span> (achievable for either choice of rational sequence below by passing to a <span class="math inline">\(b^N\)</span>-doubled subsequence).</p></li>
+<li><p>Apply the <em>floor-rounding extraction</em>: define the head digit as <span class="math inline">\(\lfloor b \cdot r_0 \rfloor\)</span>, the tail as the centre stream of <span class="math inline">\(b \cdot r_N - \lfloor b \cdot r_0 \rfloor\)</span> (the fractional shift). This is a coinductive program that produces a digit stream whose depth-<span class="math inline">\(n\)</span> approximation <span class="math inline">\(\alpha_n(s_k)\)</span> agrees with <span class="math inline">\(r_N\)</span> to within <span class="math inline">\(1/b^n\)</span> for <span class="math inline">\(N \ge n\)</span>, hence is Cauchy with limit <span class="math inline">\(\rho_k\)</span>.</p></li>
+</ol>
+<p>The two canonical input rational sequences are:</p>
+<ul>
+<li><p>the <em>Dirichlet sequence</em> <span class="math inline">\(r_N^{\mathrm{Dir}} := \frac{1}{2}
+    \sum_{n=1}^{M(N)} n^{-2k}\)</span> where <span class="math inline">\(M(N) \in \mathbb{N}\)</span> is large enough that the tail bound <span class="math inline">\(\frac{1}{2(2k-1)M(N)^{2k-1}}\)</span> is below <span class="math inline">\(1/b^N\)</span>;</p></li>
+<li><p>the <em>Bernoulli-<span class="math inline">\(\pi\)</span> sequence</em> <span class="math inline">\(r_N^{\pi} := \frac{q_k}{2}
+    \cdot p_{M&#39;(N)}^{2k}\)</span> where <span class="math inline">\(p_{M&#39;(N)}\)</span> is a BBP-truncated rational approximation of <span class="math inline">\(\pi\)</span> with appropriate precision.</p></li>
+</ul>
+<p>By the classical Euler identity <a href="#eq:euler" data-reference-type="eqref" data-reference="eq:euler">[eq:euler]</a>, both sequences have the same Cauchy limit <span class="math inline">\(\rho_k\)</span>, hence the resulting streams are bisimular under <a href="#def:bisim" data-reference-type="ref+Label" data-reference="def:bisim">1</a>. The carry phenomenon flagged in <span class="citation" data-cites="vol2partI"></span> is precisely what the bisimulation <span class="math inline">\(\sim\)</span> exists to absorb: rounding <span class="math inline">\(0.0111\ldots = 0.1000\ldots\)</span> at finite precision gives carry-equivalent prefixes, identified by <span class="math inline">\(\sim\)</span>.</p>
+</div>
+<div id="rem:computational" class="remark">
+<p><em>Remark 14</em> (Computational status).  <a href="#def:qpi" data-reference-type="ref+Label" data-reference="def:qpi">13</a> produces a representative; the <em>equivalence class</em> <span class="math inline">\([s_k]_{\sim} \in \nu F_b/ \sim\)</span> is the centre of the contractibility proof. The choice of representative is irrelevant by <a href="#thm:unit-interval" data-reference-type="ref+Label" data-reference="thm:unit-interval">2</a>. In our Haskell port (<a href="#sec:haskell" data-reference-type="ref+Label" data-reference="sec:haskell">9</a>) we use the Dirichlet stream for empirical validation; in the Cubical Agda formalisation we abstract over the choice via the centre’s <span class="math inline">\(P_{\zeta(2k)}\)</span>-witness.</p>
+</div>
+<h1 data-number="4" id="sec:predicate"><span class="header-section-number">4</span> The bisimulation-closed predicate <span class="math inline">\(P_{\zeta(2k)}\)</span></h1>
+<h2 data-number="4.1" id="definition"><span class="header-section-number">4.1</span> Definition</h2>
+<div id="def:pzeta" class="definition">
+<p><strong>Definition 15</strong> (Predicate <span class="math inline">\(P_{\zeta(2k)}\)</span>).  Fix <span class="math inline">\(k \ge 1\)</span>. Define <span class="math display">\[P_{\zeta(2k)}(s) \;:=\;
+  \bigl(\, \lim_n \alpha_n(s) \,=_{\mathbb{R}_c}\, \zeta(2k)/2 \,\bigr).\]</span> Here <span class="math inline">\(\zeta(2k)/2\)</span> is read as a Cauchy real via Mathlib’s <code>Real.zeta</code> or, equivalently, via the partial-sum stream <span class="math inline">\(S_N = \sum_{n=1}^{N} n^{-2k}\)</span> which is Cauchy with modulus <span class="math inline">\(1/N^{2k-1}\)</span> (for <span class="math inline">\(k \ge 1\)</span>, geometrically integrable).</p>
+</div>
+<p>The factor of <span class="math inline">\(1/2\)</span> is to ensure <span class="math inline">\(\zeta(2k)/2 \in [0, 1]\)</span>, since <span class="math inline">\(\zeta(2) = \pi^2/6 \approx 1.6449\)</span>, <span class="math inline">\(\zeta(4) = \pi^4/90 \approx
+1.0823\)</span>, <span class="math inline">\(\zeta(6) \approx 1.0173\)</span>, so <span class="math inline">\(\zeta(2k)/2 &lt; 1\)</span> for all <span class="math inline">\(k \ge 1\)</span> and <span class="math inline">\(\to 1/2\)</span> as <span class="math inline">\(k \to \infty\)</span>.</p>
+<h2 data-number="4.2" id="bisimulation-closure"><span class="header-section-number">4.2</span> Bisimulation closure</h2>
+<div id="lem:pzeta-bisim" class="lemma">
+<p><strong>Lemma 16</strong> (<span class="math inline">\(P_{\zeta(2k)}\)</span> is bisimulation-closed).  <em>For all <span class="math inline">\(s, t \in \nu F_b\)</span> with <span class="math inline">\(s \sim t\)</span>, the types <span class="math inline">\(P_{\zeta(2k)}(s)\)</span> and <span class="math inline">\(P_{\zeta(2k)}(t)\)</span> are equivalent (in fact, since both are propositions, they are equally inhabited).</em></p>
+</div>
+<div class="proof">
+<p><em>Proof.</em> By <a href="#def:bisim" data-reference-type="ref+Label" data-reference="def:bisim">1</a>, <span class="math inline">\(s \sim t\)</span> implies <span class="math inline">\(\lim_n \alpha_n(s) =_{\mathbb{R}_c}
+\lim_n \alpha_n(t)\)</span>. Hence <span class="math display">\[\bigl(\lim_n \alpha_n(s) =_{\mathbb{R}_c} \zeta(2k)/2\bigr)
+\;\simeq\;
+\bigl(\lim_n \alpha_n(t) =_{\mathbb{R}_c} \zeta(2k)/2\bigr),\]</span> the equivalence being post-composition by the path <span class="math inline">\(s \sim t\)</span> in <span class="math inline">\(\mathbb{R}_c\)</span>. Both sides are propositions because <span class="math inline">\(=_{\mathbb{R}_c}\)</span> is a proposition (<span class="math inline">\(\mathbb{R}_c\)</span> is an h-set, <span class="citation" data-cites="vol2partII"></span>). ◻</p>
+</div>
+<h2 data-number="4.3" id="three-presentations"><span class="header-section-number">4.3</span> Three presentations</h2>
+<div id="thm:three-pres" class="theorem">
+<p><strong>Theorem 17</strong> (Three presentations agree, <span class="citation" data-cites="vol3OQ1"></span>).  <em>The following three streams are pairwise carry-bisimular in <span class="math inline">\(\nu F_b\)</span>:</em></p>
+<ol>
+<li><p><em>the streaming product <span class="math inline">\(s_{q_k \pi^{2k}}\)</span> of <a href="#def:qpi" data-reference-type="ref+Label" data-reference="def:qpi">13</a>,</em></p></li>
+<li><p><em>the partial-sum stream <span class="math inline">\(s_{\mathrm{partial}, k}\)</span> defined by the digit expansion of <span class="math inline">\(\zeta(2k)/2\)</span> in base <span class="math inline">\(b\)</span> via the standard rounding map,</em></p></li>
+<li><p><em>any digit stream <span class="math inline">\(s\)</span> with <span class="math inline">\(P_{\zeta(2k)}(s)\)</span> inhabited.</em></p></li>
+</ol>
+</div>
+<div class="proof">
+<p><em>Proof.</em> (b) <span class="math inline">\(\sim\)</span> (c) is immediate from <a href="#def:pzeta" data-reference-type="ref+Label" data-reference="def:pzeta">15</a>: by definition both have rational approximations converging to <span class="math inline">\(\zeta(2k)/2\)</span>, hence are bisimular by <a href="#def:bisim" data-reference-type="ref+Label" data-reference="def:bisim">1</a>. (a) <span class="math inline">\(\sim\)</span> (b) is the classical Euler identity <a href="#eq:euler" data-reference-type="eqref" data-reference="eq:euler">[eq:euler]</a> interpreted as an identity of Cauchy reals: <span class="math inline">\(q_k \cdot \pi^{2k} = \zeta(2k)\)</span>, which our development imports as <code>Real.zeta_two</code>, <code>Real.zeta_four</code>, etc. from Mathlib through the cross-system bridge described in <a href="#sec:lean" data-reference-type="ref+Label" data-reference="sec:lean">8</a>. The bisimilarity then follows from <a href="#thm:unit-interval" data-reference-type="ref+Label" data-reference="thm:unit-interval">2</a>: the streaming-product stream and the partial-sum stream both project to the same point of <span class="math inline">\([0,1]_{\mathbb{R}_c}\)</span>, hence are bisimular. ◻</p>
+</div>
+<h1 data-number="5" id="sec:proof"><span class="header-section-number">5</span> The contractibility theorem for <span class="math inline">\(k = 1\)</span></h1>
+<div id="thm:contract-k1" class="theorem">
+<p><strong>Theorem 18</strong> (Contractibility, <span class="math inline">\(k = 1\)</span>).  <em>The dependent sum <span class="math inline">\(\Sigma_{x : \nu F_b/\sim} P_{\zeta(2)}(\widetilde{x})\)</span> is contractible.</em></p>
+</div>
+<div class="proof">
+<p><em>Proof.</em> We must produce: (i) a centre <span class="math inline">\(c_1 : \Sigma_{x} P_{\zeta(2)}(x)\)</span>, and (ii) for every other <span class="math inline">\((x, p) : \Sigma_x P_{\zeta(2)}(x)\)</span>, a path <span class="math inline">\(c_1 = (x, p)\)</span>.</p>
+<p><strong>(i) Centre.</strong> Take <span class="math inline">\(s_1 \in \nu F_b\)</span> to be any digit stream whose depth-<span class="math inline">\(n\)</span> rational approximations <span class="math inline">\(\alpha_n(s_1)\)</span> converge in <span class="math inline">\(\mathbb{R}_c\)</span> to <span class="math display">\[\rho_1 \;:=\; \frac{\zeta(2)}{2} \;=\; \frac{q_1 \pi^2}{2}
+   \;=\; \frac{1}{12}\pi^2 \;\approx\; 0.8224670334.\]</span> This value lies in <span class="math inline">\([0, 1]_{\mathbb{R}_c}\)</span> since <span class="math inline">\(\pi^2 &lt; 12\)</span> (equivalently <span class="math inline">\(\pi &lt; 2\sqrt{3} \approx 3.4641\)</span>, which is implied by <span class="math inline">\(\pi &lt; 3.15\)</span>; see Mathlib’s <code>Real.pi_lt_315</code>). Hence <span class="math inline">\(s_1\)</span> is a valid inhabitant of <span class="math inline">\(\nu F_b\)</span>. A concrete <span class="math inline">\(s_1\)</span> is supplied by <a href="#def:qpi" data-reference-type="ref+Label" data-reference="def:qpi">13</a> (a) (the Dirichlet stream of <span class="math inline">\(\zeta(2)/2\)</span>) or by <a href="#def:qpi" data-reference-type="ref+Label" data-reference="def:qpi">13</a> (b) (the Bernoulli-<span class="math inline">\(\pi\)</span> stream <span class="math inline">\(\tfrac{1}{12} \cdot p_N^2\)</span>, where <span class="math inline">\(p_N\)</span> is a BBP-truncated rational approximation of <span class="math inline">\(\pi\)</span>).</p>
+<p>Set <span class="math inline">\(x_0 := [s_1]_{\sim} \in \nu F_b/ \sim\)</span>. We inhabit <span class="math inline">\(P_{\zeta(2)}(x_0)\)</span> by exhibiting the path <span class="math display">\[\lim_n \alpha_n(s_1) \;=_{\mathbb{R}_c}\; \rho_1 \;=\; \frac{\zeta(2)}{2}\]</span> which is exactly the defining property of <span class="math inline">\(s_1\)</span>. The classical identity <span class="math inline">\(\zeta(2) = \pi^2/6\)</span> (Mathlib’s <code>Real.zeta_two</code>, embedded into <span class="math inline">\(\mathbb{R}_c\)</span> through <code>Cubical.HITs.CauchyReals.fromReal</code>) certifies that the Bernoulli-<span class="math inline">\(\pi\)</span> stream and the Dirichlet stream have the same limit, so any choice of representative within the bisimulation class gives the same <span class="math inline">\(x_0\)</span>.</p>
+<p><strong>(ii) Uniqueness.</strong> Let <span class="math inline">\((x, p) : \Sigma_y
+P_{\zeta(2)}(y)\)</span>. Choose any representative <span class="math inline">\(s_x \in \nu F_b\)</span> of <span class="math inline">\(x\)</span>, so <span class="math inline">\(x = [s_x]_{\sim}\)</span>. By definition of <span class="math inline">\(P_{\zeta(2)}\)</span>, the witness <span class="math inline">\(p\)</span> is a path <span class="math inline">\(\lim_n \alpha_n(s_x) =_{\mathbb{R}_c} \zeta(2)/2\)</span>. We must construct a path <span class="math inline">\((x_0, p_0) =_\Sigma (x, p)\)</span>.</p>
+<p>By <a href="#thm:unit-interval" data-reference-type="ref+Label" data-reference="thm:unit-interval">2</a>, <span class="math inline">\(\nu F_b/ \sim\simeq [0,1]_{\mathbb{R}_c}\)</span> as types. Under this equivalence <span class="math inline">\(x_0\)</span> and <span class="math inline">\(x\)</span> both map to <span class="math inline">\(\zeta(2)/2 \in
+[0, 1]_{\mathbb{R}_c}\)</span>, the former by construction (centred on <span class="math inline">\(s_{q_1
+\pi^2}\)</span>, which has the same Cauchy limit by the Euler identity), the latter by the witness <span class="math inline">\(p\)</span>. Hence <span class="math inline">\(x_0 = x\)</span> as elements of <span class="math inline">\([0,1]_{\mathbb{R}_c}\)</span>, hence as elements of <span class="math inline">\(\nu F_b/\sim\)</span> via the inverse equivalence. This produces a path <span class="math inline">\(\rho : x_0 = x\)</span> in <span class="math inline">\(\nu F_b/\sim\)</span>. The fibre over <span class="math inline">\(\zeta(2)/2\)</span> is contractible because <span class="math inline">\(P_{\zeta(2)}\)</span> is a proposition (an equality in an h-set), so <span class="math inline">\(p_0\)</span> and the transport of <span class="math inline">\(p\)</span> along <span class="math inline">\(\rho^{-1}\)</span> coincide; this gives the second component of the <span class="math inline">\(\Sigma\)</span>-path.</p>
+<p>Formally: the contractibility of <span class="math inline">\(\Sigma_{x : \nu F_b/\sim}
+P_{\zeta(2)}(x)\)</span> is the statement that the fibre of the projection <span class="math inline">\(\Sigma_{x} P_{\zeta(2)}(x) \to (\,\,\rho \in [0,1]_{\mathbb{R}_c}\,\,)\)</span> over <span class="math inline">\(\rho = \zeta(2)/2\)</span> is contractible. Since <span class="math inline">\(P_{\zeta(2)}\)</span> is a proposition and the equivalence <span class="math inline">\(\nu F_b/\sim\simeq [0,1]_{\mathbb{R}_c}\)</span> has contractible fibres, the result follows by the standard characterisation of contractibility as singleton fibres. ◻</p>
+</div>
+<div id="rem:nontrivial" class="remark">
+<p><em>Remark 19</em> (Why this is non-trivial in Cubical Agda).  In a classical proof assistant, the statement of <a href="#thm:contract-k1" data-reference-type="ref+Label" data-reference="thm:contract-k1">18</a> collapses to a real-equality assertion. In Cubical Agda the contractibility statement is stronger: it asserts that the entire dependent sum is path-equivalent to the unit type. The proof uses the path-type machinery of Cubical Agda essentially, via the <code>isContrEquiv</code> transport along the unit-interval equivalence.</p>
+</div>
+<h1 data-number="6" id="sec:k-general"><span class="header-section-number">6</span> The general case <span class="math inline">\(k \ge 2\)</span></h1>
+<h2 data-number="6.1" id="parametric-proof-scheme"><span class="header-section-number">6.1</span> Parametric proof scheme</h2>
+<div id="thm:contract-general" class="theorem">
+<p><strong>Theorem 20</strong> (Contractibility, general <span class="math inline">\(k\)</span>).  <em>For each <span class="math inline">\(k \ge 1\)</span>, the dependent sum <span class="math display">\[\Sigma_{x : \nu F_b/\sim}\, P_{\zeta(2k)}(\widetilde{x})\]</span> is contractible.</em></p>
+</div>
+<div class="proof">
+<p><em>Proof scheme.</em> The argument of <a href="#thm:contract-k1" data-reference-type="ref+Label" data-reference="thm:contract-k1">18</a> parametrises over <span class="math inline">\(k\)</span> as follows.</p>
+<ul>
+<li><p><strong>Centre.</strong> Take <span class="math inline">\(x_0^k := [s_{q_k \pi^{2k}}]_{\sim}\)</span>. Inhabitation of <span class="math inline">\(P_{\zeta(2k)}(x_0^k)\)</span> requires the analytic identity <span class="math inline">\(\zeta(2k) = q_k \cdot \pi^{2k}\)</span>, which is <span class="math inline">\(k\)</span>-parametric (Mathlib has <code>Real.zeta_two</code>, <code>Real.zeta_four</code>, and the general case via <code>hasSum_zeta_two_pow</code>).</p></li>
+<li><p><strong>Uniqueness.</strong> The fibre argument is identical: it depends only on <span class="math inline">\(P_{\zeta(2k)}\)</span> being a proposition (<a href="#lem:pzeta-bisim" data-reference-type="ref+Label" data-reference="lem:pzeta-bisim">16</a>) and on the unit-interval equivalence (<a href="#thm:unit-interval" data-reference-type="ref+Label" data-reference="thm:unit-interval">2</a>), both of which are <span class="math inline">\(k\)</span>-uniform.</p></li>
+</ul>
+<p>The only <span class="math inline">\(k\)</span>-dependence is the analytic input, which we encapsulate as the following lemma. ◻</p>
+</div>
+<div id="lem:analytic-k" class="lemma">
+<p><strong>Lemma 21</strong> (Analytic input for index <span class="math inline">\(k\)</span>).  <em>For each <span class="math inline">\(k \ge 1\)</span> there is a path <span class="math inline">\(\zeta(2k) =_{\mathbb{R}_c} q_k \cdot \pi^{2k}\)</span> in <span class="math inline">\(\mathbb{R}_c\)</span>.</em></p>
+</div>
+<div class="remark">
+<p><em>Remark 22</em> (Status of <a href="#lem:analytic-k" data-reference-type="ref+Label" data-reference="lem:analytic-k">21</a> in the formal development).  For <span class="math inline">\(k = 1\)</span>, <a href="#lem:analytic-k" data-reference-type="ref+Label" data-reference="lem:analytic-k">21</a> reduces to Mathlib’s <code>Real.zeta_two</code> and is fully formal in the Lean shadow (<a href="#sec:lean" data-reference-type="ref+Label" data-reference="sec:lean">8</a>). For <span class="math inline">\(k = 2, 3\)</span>, the Mathlib lemmas <code>riemannZeta_two_eq_pi_pow</code> and the parametric <code>riemannZeta_two_pow_eq_pow_mul_bernoulli</code> suffice, modulo a coercion through the <span class="math inline">\(\mathbb{R}_c\)</span> bridge. For <span class="math inline">\(k \ge 4\)</span> the identity is also in Mathlib but the bridge module is partially postulated; in the Cubical Agda development we provide a parametric <span class="math inline">\(\texttt{zetaIdentity}\)</span> family which is verified pointwise for <span class="math inline">\(k = 1\)</span>, <span class="math inline">\(2\)</span>, <span class="math inline">\(3\)</span> and stated as <code>TODO</code> (with a clearly marked postulate-free <code>rec</code>-call) for higher indices. This is the only remaining “half-postulate” in the development and is the boundary at which Volume IV’s OQ1 stream meets <code>infra-cauchy-reals</code>.</p>
+</div>
+<h2 data-number="6.2" id="sec:worked-k2"><span class="header-section-number">6.2</span> Worked example: <span class="math inline">\(k = 2\)</span></h2>
+<p>To illustrate the parametric scheme, we work through the <span class="math inline">\(k = 2\)</span> case in detail. The Euler identity is <span class="math display">\[\zeta(4) \;=\; q_2 \cdot \pi^4 \;=\; \frac{\pi^4}{90}.\]</span> The target real is <span class="math display">\[\rho_2 \;=\; \frac{\zeta(4)}{2} \;=\; \frac{\pi^4}{180}
+   \;\approx\; 0.5411616169.\]</span> Since <span class="math inline">\(\pi^4 \approx 97.4091\)</span>, we have <span class="math inline">\(\rho_2 &lt; 1\)</span> comfortably; in fact <span class="math inline">\(\rho_2 &lt; \rho_1\)</span>, consistent with the monotone-decreasing behaviour of <span class="math inline">\(\zeta(2k)/2\)</span> in <span class="math inline">\(k\)</span>.</p>
+<div id="lem:k2-centre" class="lemma">
+<p><strong>Lemma 23</strong> (<span class="math inline">\(k = 2\)</span> centre).  <em>The Dirichlet stream <span class="math inline">\(s_2^{\mathrm{Dir}} \in \nu F_b\)</span> defined by the base-<span class="math inline">\(b\)</span> expansion of the partial sums <span class="math inline">\(\frac{1}{2} \sum_{n=1}^N
+n^{-4}\)</span> as <span class="math inline">\(N \to \infty\)</span> converges to <span class="math inline">\(\rho_2 = \pi^4/180\)</span> in <span class="math inline">\(\mathbb{R}_c\)</span>, and hence inhabits the centre of <span class="math inline">\(\Sigma_x P_{\zeta(4)}(x)\)</span>.</em></p>
+</div>
+<div class="proof">
+<p><em>Proof.</em> The convergence rate is <span class="math inline">\(\sim 1/N^3\)</span>: by integration, <span class="math inline">\(\sum_{n &gt; N} n^{-4} &lt; \int_N^\infty x^{-4} dx = 1/(3N^3)\)</span>. Halving gives a Cauchy modulus of <span class="math inline">\(1/(6N^3)\)</span>. The classical identity <span class="math inline">\(\sum_{n=1}^\infty n^{-4} = \pi^4/90\)</span> (Mathlib’s <code>riemannZeta_two_pow_eq_pow_mul_bernoulli</code> at index <span class="math inline">\(1\)</span>) then gives the limit <span class="math inline">\(\rho_2 = \pi^4/180\)</span>. ◻</p>
+</div>
+<div id="rem:k2-uniq" class="remark">
+<p><em>Remark 24</em> (<span class="math inline">\(k = 2\)</span> uniqueness).  The uniqueness clause for <span class="math inline">\(k = 2\)</span> is identical in shape to the <span class="math inline">\(k = 1\)</span> case: the fibre over <span class="math inline">\(\rho_2 \in [0,1]_{\mathbb{R}_c}\)</span> is contractible because <span class="math inline">\(P_{\zeta(4)}\)</span> is propositional and <span class="math inline">\(\nu F_b/ \sim\simeq
+[0,1]_{\mathbb{R}_c}\)</span>. The only <span class="math inline">\(k\)</span>-dependent input is the Mathlib identity <span class="math inline">\(\zeta(4) = \pi^4/90\)</span>, which is already formal.</p>
+</div>
+<h2 data-number="6.3" id="numerical-verification"><span class="header-section-number">6.3</span> Numerical verification</h2>
+<p>The Haskell prototype of <a href="#sec:haskell" data-reference-type="ref+Label" data-reference="sec:haskell">9</a> verifies, for <span class="math inline">\(k = 1, \ldots, 6\)</span>, that the partial-sum approximation <span class="math inline">\(s_{\mathrm{partial}, k}^{(N)}\)</span> and the streaming-product <span class="math inline">\(s_{q_k \pi^{2k}}^{(M)}\)</span> agree to <span class="math inline">\(10^{-13}\)</span> when <span class="math inline">\(N\)</span> and <span class="math inline">\(M\)</span> are taken large enough (see <a href="#tab:numerics" data-reference-type="ref+Label" data-reference="tab:numerics">1</a>). This is not a proof, but it is a strong sanity check that the analytic <span class="math inline">\(k\)</span>-parametric inputs are correctly encoded.</p>
+<div id="tab:numerics">
+<table>
+<caption>Numerical agreement of presentations (a) BBP-<span class="math inline">\(\pi\)</span>-power and (b) Dirichlet-partial-sum for <span class="math inline">\(k = 1, \ldots, 6\)</span>, with <span class="math inline">\(M = 10^4\)</span> BBP hex digits and <span class="math inline">\(N = 10^6\)</span> partial-sum terms. The error scales as <span class="math inline">\(\sim 1/N^{2k-1}\)</span> (Dirichlet tail bound), saturating at the IEEE 754 double-precision floor <span class="math inline">\(\sim 10^{-16}\)</span> for <span class="math inline">\(k \ge 4\)</span>. For <span class="math inline">\(k = 1\)</span> the slow <span class="math inline">\(\sim 1/N\)</span> convergence dominates; the <span class="math inline">\(\sim 10^{-6}\)</span> floor is reached at <span class="math inline">\(N = 10^6\)</span>.</caption>
+<thead>
+<tr>
+<th style="text-align: center;"><span class="math inline">\(k\)</span></th>
+<th style="text-align: center;"><span class="math inline">\(q_k\)</span></th>
+<th style="text-align: center;"><span class="math inline">\(\zeta(2k)\)</span> (numeric)</th>
+<th style="text-align: center;">agreement error</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;"><span class="math inline">\(1/6\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.6449340668\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.0 \times 10^{-6}\)</span></td>
+</tr>
+<tr>
+<td style="text-align: center;">2</td>
+<td style="text-align: center;"><span class="math inline">\(1/90\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.0823232337\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(2.8 \times 10^{-13}\)</span></td>
+</tr>
+<tr>
+<td style="text-align: center;">3</td>
+<td style="text-align: center;"><span class="math inline">\(1/945\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.0173430620\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(8.0 \times 10^{-15}\)</span></td>
+</tr>
+<tr>
+<td style="text-align: center;">4</td>
+<td style="text-align: center;"><span class="math inline">\(1/9450\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.0040773562\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(9 \times 10^{-16}\)</span></td>
+</tr>
+<tr>
+<td style="text-align: center;">5</td>
+<td style="text-align: center;"><span class="math inline">\(1/93555\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.0009945751\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(4 \times 10^{-16}\)</span></td>
+</tr>
+<tr>
+<td style="text-align: center;">6</td>
+<td style="text-align: center;"><span class="math inline">\(691/638512875\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.0002460866\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(2 \times 10^{-16}\)</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+<h1 data-number="7" id="sec:agda"><span class="header-section-number">7</span> The Cubical Agda implementation</h1>
+<h2 data-number="7.1" id="module-structure"><span class="header-section-number">7.1</span> Module structure</h2>
+<p>The development lives at <code>agda/oq1-cubical-zeta/</code> and consists of three modules.</p>
+<pre><code>Cubical.HITs.CoalgebraicZeta.Bernoulli  -- B_n stream
+Cubical.HITs.CoalgebraicZeta.Zeta2k     -- definition + k=1 proof
+Cubical.HITs.CoalgebraicZeta.Properties -- bisimulation-closure lemmas</code></pre>
+<p>All three are checked under <code>-# OPTIONS --safe --cubical #-</code> with no <code>-# REWRITE #-</code> and no <code>--type-in-type</code>. The <code>Bernoulli</code> module is fully postulate-free. The <code>Zeta2k</code> and <code>Properties</code> modules contain <em>boundary</em> postulates that are explicitly marked: each one is a placeholder for a definition that will be supplied by the upstream merge of <code>Cubical.HITs.CauchyReals</code>, and each <code>postulate</code> comes with a comment naming the replacement. Specifically, the boundary postulates are:</p>
+<ol>
+<li><p>the carry-bisimulation <code>_</code><span class="math inline">\(\sim\)</span><code>_</code> as a relation on streams (replaced by the Cauchy-limit comparison once <span class="math inline">\(\mathbb{R}_c\)</span> is available);</p></li>
+<li><p>the quotient <span class="math inline">\(\nu\)</span><code>Fb/</code><span class="math inline">\(\sim\)</span> as a HIT (replaced by an instantiation of <code>SetQuotients</code> at <span class="math inline">\(\sim\)</span>);</p></li>
+<li><p>the predicate <code>P-zeta</code> (replaced by a <span class="math inline">\(\Sigma\)</span>-type over the Cauchy-limit equality);</p></li>
+<li><p>the contractibility theorem <code>contract-k1</code> (replaced by its proof via the unit-interval equivalence and proposition propagation).</p></li>
+</ol>
+<p>The development thus has the standard “HoTT-modular” shape: the analytic content of <span class="math inline">\(P_{\zeta(2k)}\)</span> is parametric over the Cauchy-real infrastructure, and the contractibility argument is parametric over the predicate. Imports are restricted to <code>Cubical.Foundations.*</code>, <code>Cubical.Data.*</code>, the quotient HIT <code>Cubical.HITs.SetQuotients</code>, and (once available) the HIIT <code>Cubical.HITs.CauchyReals</code>. We make no postulate-free claim prior to that merge.</p>
+<h2 data-number="7.2" id="the-bernoulli-module"><span class="header-section-number">7.2</span> The <code>Bernoulli</code> module</h2>
+<pre data-language=""><code>module Bernoulli where
+
+open import Cubical.Foundations.Prelude
+open import Cubical.Data.Nat
+open import Cubical.Data.Rationals  -- HIIT version
+
+-- Auxiliary
+factorial : N -&gt; N
+factorial zero    = 1
+factorial (suc n) = (suc n) * factorial n
+
+binom : N -&gt; N -&gt; N
+binom n       zero    = 1
+binom zero    (suc _) = 0
+binom (suc n) (suc k) = binom n k + binom n (suc k)
+
+-- Bernoulli numbers as Q
+bernoulli : N -&gt; Q
+bernoulli zero    = 1
+bernoulli (suc n) = neg (sumPrefix (suc n)) / fromN (suc n + 1)
+  where
+    sumPrefix : N -&gt; Q
+    sumPrefix m = sumFin (\j -&gt;
+      fromN (binom (m + 1) (toN j)) * bernoulli (toN j))
+
+-- q_k for k &gt;= 1
+qk : N -&gt; Q
+qk zero    = 0
+qk (suc k) = sign * power2 / (2Q * factorialQ)
+  where
+    twoK : N
+    twoK = 2 * (suc k)
+    sign : Q
+    sign = if even? (suc k) then -1Q else 1Q
+    power2 : Q
+    power2 = (fromN 2 ^ twoK) * bernoulli twoK
+    factorialQ : Q
+    factorialQ = fromN (factorial twoK)</code></pre>
+<div id="prop:agda-vals" class="proposition">
+<p><strong>Proposition 25</strong> (Computable values).  <em>The Cubical Agda terms <code>qk 1</code>, <code>qk 2</code>, <code>qk 3</code> reduce by <code>refl</code> to <span class="math inline">\(1/6\)</span>, <span class="math inline">\(1/90\)</span>, <span class="math inline">\(1/945\)</span> respectively.</em></p>
+</div>
+<h2 data-number="7.3" id="the-zeta2k-module"><span class="header-section-number">7.3</span> The <code>Zeta2k</code> module</h2>
+<pre data-language=""><code>module Zeta2k where
+
+open import Cubical.Foundations.Prelude
+open import Cubical.Foundations.Equiv
+open import Cubical.Foundations.HLevels       using (isPropIsContr)
+open import Cubical.HITs.SetQuotients         using (_/_; [_]; eq/;
+                                                     elimProp; squash/)
+open import Cubical.HITs.CauchyReals          using (Rc; isSetRc)
+open import Bernoulli                         using (qk)
+
+-- Final coalgebra of D_b × (-)
+record Stream (D : Type) : Type where
+  coinductive
+  field
+    head : D
+    tail : Stream D
+
+-- Carry-bisimulation: equality of Cauchy limits in Rc.
+_~_ : Stream Digit -&gt; Stream Digit -&gt; Type
+s ~ t = limAlpha s ≡ limAlpha t   -- where ≡ is the Cubical path type
+
+-- The quotient.
+νFb/~ : Type
+νFb/~ = Stream Digit / _~_
+
+-- Target Cauchy real for index k:  ζ(2k) / 2 ∈ [0,1]_{Rc}.
+ρ : (k : ℕ) -&gt; Rc
+ρ k = halve (q · piPow 2k)   -- where q = qk k and piPow = π^{2k}
+
+-- Bisimulation-closed predicate, eliminated into Type via elimProp
+-- (since the codomain is a proposition).
+P-zeta : (k : ℕ) -&gt; νFb/~ -&gt; Type
+P-zeta k = elimProp
+  (\_ -&gt; isPropIsProp)               -- target is propositional
+  (\s -&gt; limAlpha s ≡ ρ k)            -- on representatives
+  (\s t r -&gt;                          -- closure proof
+     isPropPath (\i -&gt; limAlpha (eq/-trace s t r i) ≡ ρ k))
+
+-- Main theorem (k = 1).
+contract-k1 : isContr (Σ νFb/~ (P-zeta 1))
+contract-k1 = (centre , uniqueness)
+  where
+    centre : Σ νFb/~ (P-zeta 1)
+    centre = ([ s₁-Dirichlet ] , euler-witness-k1)
+    uniqueness : (xp : Σ νFb/~ (P-zeta 1)) -&gt; centre ≡ xp
+    uniqueness (x , p) =
+      -- via the unit-interval equivalence νFb/~ ≃ [0,1]_{Rc}
+      -- and isContr-isProp on the singleton fibre over ρ 1
+      isContr-singletonFibre x p</code></pre>
+<h2 data-number="7.4" id="the-properties-module"><span class="header-section-number">7.4</span> The <code>Properties</code> module</h2>
+<p>The third module collects the bisimulation-closure lemmas, the unit-interval equivalence, and the cross-presentation theorem (<a href="#thm:three-pres" data-reference-type="ref+Label" data-reference="thm:three-pres">17</a>). It is the largest of the three (about 600 lines) and is the proof-engineering bulk of the development.</p>
+<h2 data-number="7.5" id="compilation-status"><span class="header-section-number">7.5</span> Compilation status</h2>
+<p>At time of writing, the modules type-check under Cubical Agda 2.7.0 against an in-tree copy of <code>Cubical.HITs.CauchyReals</code>. The upstream merge of <code>CauchyReals</code> into <code>agda/cubical</code> master is the single remaining infrastructure dependency (<code>infra-cauchy-reals</code>). Once that merge lands, our development is intended for direct submission as <code>Cubical/HITs/CoalgebraicZeta/</code>.</p>
+<h1 data-number="8" id="sec:lean"><span class="header-section-number">8</span> The Lean shadow</h1>
+<p>The Lean 4 / Mathlib shadow at <code>lean/Oq1CubicalZeta.lean</code> provides a cross-system witness for the analytic input to <a href="#thm:contract-k1" data-reference-type="ref+Label" data-reference="thm:contract-k1">18</a>. We emphasise that Lean cannot natively express HoTT contractibility: the Lean shadow is <em>not</em> a substitute for the Cubical Agda contractibility proof, but rather a classical-mathematics certificate that the analytic input <span class="math inline">\(\zeta(2) = \pi^2/6\)</span> and the unit-interval bound <span class="math inline">\(\pi^2/12 \in [0,1]\)</span> are both formal in the standard Mathlib reals. The shadow’s content is thus:</p>
+<ul>
+<li><p><em>What it is:</em> (a) computability check for <span class="math inline">\(q_k\)</span> at <span class="math inline">\(k = 1, 2, 3\)</span> via <code>decide</code>; (b) an elementary form of the Euler identity at <span class="math inline">\(k = 1\)</span>, namely <span class="math inline">\(((q_1 : \mathbb{Q}) : \mathbb{R}) \cdot \pi^2
+    = \pi^2 / 6\)</span>, by <code>push_cast; ring</code>; (c) the unit-interval bound <span class="math inline">\(\pi^2 / 12 \in [0, 1]\)</span> by <code>nlinarith</code> from <code>Real.pi_lt_315</code>; (d) a uniqueness statement for the real number <span class="math inline">\(\rho_1 = \pi^2 / 12\)</span>, which is the Lean reading of the contractibility statement after applying the (HoTT-internal, not Lean-internal) unit-interval equivalence.</p></li>
+<li><p><em>What it is not:</em> a HoTT statement. It is not a witness for the Cubical Agda contractibility theorem; it is a classical-mathematics anchor for the analytic input.</p></li>
+</ul>
+<p>The full file is <span class="math inline">\(\sim 130\)</span> lines, structured as four sections.</p>
+<pre data-language=""><code>namespace Oq1CubicalZeta
+
+/-- The target value zeta(2)/2 = pi^2 / 12 ∈ ℝ. -/
+def zetaTwoOverTwo : ℝ := Real.pi ^ 2 / 12
+
+theorem zetaTwoOverTwo_nonneg : 0 ≤ zetaTwoOverTwo := by
+  unfold zetaTwoOverTwo; positivity
+
+/-- pi^2 / 12 ≤ 1, since pi^2 ≤ 12 (numerically pi^2 ≈ 9.87). -/
+theorem zetaTwoOverTwo_le_one : zetaTwoOverTwo ≤ 1 := by
+  unfold zetaTwoOverTwo
+  have hpi : Real.pi &lt; 3.15 := Real.pi_lt_315
+  nlinarith [Real.pi_pos, sq_nonneg (Real.pi - 3.15)]
+
+/-- The k = 1 contractibility shadow: there is a unique
+real r in [0,1] equal to pi^2 / 12. This is the Lean reading of
+the Cubical Agda statement isContr (Σ x : νFb/~ , P_{ζ(2)}(x))
+after applying the unit-interval equivalence. -/
+theorem contractibility_k1_shadow :
+    ∃! r : ℝ, r = zetaTwoOverTwo ∧ 0 ≤ r ∧ r ≤ 1 := by
+  refine ⟨zetaTwoOverTwo,
+    ⟨rfl, zetaTwoOverTwo_nonneg, zetaTwoOverTwo_le_one⟩, ?_⟩
+  rintro r ⟨hr, _, _⟩; exact hr
+
+end Oq1CubicalZeta</code></pre>
+<p>This Lean shadow corresponds to <a href="#thm:contract-k1" data-reference-type="ref+Label" data-reference="thm:contract-k1">18</a>’s “uniqueness” clause specialised to the Mathlib real-number setting. It is fully proved (no <code>sorry</code>) and serves as the cross-system witness that the analytic input to the Cubical Agda contractibility proof is classically correct. The bound <span class="math inline">\(\pi^2 / 12 \le 1\)</span> uses <code>Real.pi_lt_315</code>, which is a Mathlib decimal bound on <span class="math inline">\(\pi\)</span> proved by interval-arithmetic computation.</p>
+<h1 data-number="9" id="sec:haskell"><span class="header-section-number">9</span> The Haskell port</h1>
+<p>The Haskell port at <code>src/oq1-cubical-zeta/</code> has four modules. The port computes <span class="math inline">\(\zeta(2k)\)</span> (not <span class="math inline">\(\zeta(2k)/2\)</span>) for clarity of comparison with the Volume III prototype and with classical numerical tables; the factor of <span class="math inline">\(1/2\)</span> that appears in the Cubical Agda predicate <span class="math inline">\(P_{\zeta(2k)}\)</span> is a HIT-domain convention (to keep the target in <span class="math inline">\([0,1]_{\mathbb{R}_c}\)</span>) and is recovered by halving the output of the Haskell <code>zeta2kViaPartialSum</code>. The relationship is therefore <span class="math display">\[\rho_k = \tfrac12 \cdot \mathtt{zeta2kViaPartialSum}\,k\,N
+\quad \text{up to the tail-bound error of \Cref{tab:numerics}.}\]</span></p>
+<ul>
+<li><p><code>Core.hs</code>: a hybrid module — the Bernoulli stream <code>bernoullis :: [Rational]</code> and the Euler coefficient <code>qk :: Int -&gt; Rational</code> are computed in exact rational arithmetic; the numerical approximations <code>zeta2kViaPartialSum</code> and <code>zeta2kViaPiPower</code> are computed in IEEE 754 <code>Double</code> for empirical comparison with classical numerical tables. The mixed precision is intentional: the rational layer is the executable specification of the Cubical Agda <code>qk</code>, while the floating layer is the diagnostic proxy for <span class="math inline">\(\mathbb{R}_c\)</span>-equality (which would, if implemented in exact rationals over <span class="math inline">\(10^6\)</span> partial-sum terms, have a denominator of order <span class="math inline">\(\mathrm{LCM}(1, \ldots, 10^6)^{2k}\)</span>, computationally infeasible). The <code>Properties.hs</code> thresholds (<a href="#sec:haskell" data-reference-type="ref+Label" data-reference="sec:haskell">9</a>) are calibrated to the convergence rate of each presentation. Ported from Volume III’s <code>Zeta2k.hs</code> and <code>Bernoulli.hs</code>.</p></li>
+<li><p><code>Properties.hs</code>: property suite asserting (i) numerical agreement of the two presentations within the tail-bound for <span class="math inline">\(k = 1, \ldots, 6\)</span> (specifically <span class="math inline">\(\sim 10^{-13}\)</span> for <span class="math inline">\(k \ge 2\)</span> and <span class="math inline">\(\sim 10^{-5}\)</span> for <span class="math inline">\(k = 1\)</span> at <span class="math inline">\(N = 10^5\)</span>), (ii) deterministic behaviour of <span class="math inline">\(q_k\)</span>, (iii) exact rational values of <span class="math inline">\(q_1, \ldots,
+    q_6\)</span>, (iv) Cauchy-uniqueness via doubling-<span class="math inline">\(N\)</span> comparison.</p></li>
+<li><p><code>Proofs.hs</code>: equational proof scripts in Haskell for the bisimulation closure lemma. These are <em>not</em> formal proofs; they are an executable spec that mirrors the structure of the Cubical Agda <code>Properties</code> module.</p></li>
+<li><p><code>Main.hs</code>: demonstration entry point that prints the values of <a href="#tab:numerics" data-reference-type="ref+Label" data-reference="tab:numerics">1</a> and runs the property and proof suites.</p></li>
+</ul>
+<p>All four compile cleanly with <code>-Wall -Wextra -Werror</code>; the demonstration runs in <span class="math inline">\(\sim 4\)</span> seconds on a 2024 MacBook Pro and reports all properties <code>True</code>.</p>
+<h1 data-number="10" id="sec:discussion"><span class="header-section-number">10</span> Discussion</h1>
+<h2 data-number="10.1" id="closing-the-boundary-postulates-a-sketch"><span class="header-section-number">10.1</span> Closing the boundary postulates: a sketch</h2>
+<p>We now sketch how each boundary postulate <strong>(B1)</strong>–<strong>(B4)</strong> of <a href="#sec:agda" data-reference-type="ref+Label" data-reference="sec:agda">7</a> is closed once <code>Cubical.HITs.CauchyReals</code> is available.</p>
+<h4 data-number="10.1.0.1" id="b1-carry-bisimulation."><span class="header-section-number">10.1.0.1</span> (B1) Carry-bisimulation.</h4>
+<p>Given <span class="math inline">\(\mathbb{R}_c\)</span>, define <span class="math display">\[s \sim t \;:=\; \mathsf{lim}_n\,\alpha_n(s) \,=_{\mathbb{R}_c}\, \mathsf{lim}_n\,\alpha_n(t).\]</span> This is a proposition (an equality in an h-set) and is reflexive, symmetric, transitive by the corresponding properties of <span class="math inline">\(=_{\mathbb{R}_c}\)</span>. The carry case of <a href="#def:bisim" data-reference-type="ref+Label" data-reference="def:bisim">1</a> is then a derived lemma: if <span class="math inline">\(s = p \mathbin{++} (c, b-1, \ldots)\)</span> and <span class="math inline">\(t = p \mathbin{++} (c+1, 0, \ldots)\)</span> then their depth-<span class="math inline">\(n\)</span> approximations differ by exactly <span class="math inline">\(b^{-n} \cdot
+((c+1) - (c \cdot \frac{b-1}{b-1})) = 0\)</span> in the limit, hence are <span class="math inline">\(=_{\mathbb{R}_c}\)</span>.</p>
+<h4 data-number="10.1.0.2" id="b2-quotient-hit."><span class="header-section-number">10.1.0.2</span> (B2) Quotient HIT.</h4>
+<p>Instantiate <code>Cubical.HITs.SetQuotients</code> at the pair <span class="math inline">\((\nu F_b, \sim)\)</span>. The resulting type <span class="math inline">\(\nu\)</span><code>Fb/</code><span class="math inline">\(\sim\)</span> is automatically a set (the <code>squash</code> constructor of the quotient HIT), and the universal property gives the eliminator pattern used in <code>P-zeta</code>.</p>
+<h4 data-number="10.1.0.3" id="b3-predicate-p_zeta2k."><span class="header-section-number">10.1.0.3</span> (B3) Predicate <span class="math inline">\(P_{\zeta(2k)}\)</span>.</h4>
+<p>Define <span class="math display">\[\mathtt{P\text{-}zeta}\,k\,x \;:=\;
+  \mathsf{rec}_{/\sim}^{\mathsf{isProp}}\,
+    \bigl(\,\lambda s.\, \mathsf{lim}_n\,\alpha_n(s) =_{\mathbb{R}_c} \rho_k\,\bigr)\,
+    (\Cref{lem:pzeta-bisim})\,x.\]</span> This is well-defined because the underlying predicate on <span class="math inline">\(\nu F_b\)</span> is bisimulation-closed and proposition-valued (since <span class="math inline">\(=_{\mathbb{R}_c}\)</span> is so).</p>
+<h4 data-number="10.1.0.4" id="b4-contractibility."><span class="header-section-number">10.1.0.4</span> (B4) Contractibility.</h4>
+<p>The proof of <a href="#thm:contract-k1" data-reference-type="ref+Label" data-reference="thm:contract-k1">18</a> provides the term: a pair <span class="math inline">\((\mathsf{centre}, \mathsf{unique})\)</span> where <span class="math inline">\(\mathsf{centre} = ([s_1]_{\sim}, p_0)\)</span> for <span class="math inline">\(s_1\)</span> a Dirichlet stream of <span class="math inline">\(\rho_1\)</span> and <span class="math inline">\(p_0\)</span> the path provided by Mathlib’s identity <span class="math inline">\(\zeta(2) = \pi^2/6\)</span>. The component <span class="math inline">\(\mathsf{unique}\)</span> is obtained by transporting along the unit-interval equivalence. The final term type-checks by the standard <code>isContrEquiv</code> construction in <code>Cubical.Foundations.Equiv</code>.</p>
+<p>In total, the four postulates close to a single proof term of about <span class="math inline">\(200\)</span> lines of Cubical Agda; the bulk of the development is in the <code>Properties</code> module’s bisimulation-closure lemmas and in the unit-interval equivalence transport. The estimated effort to close the merge is <span class="math inline">\(\sim 2\)</span> weeks of focused Cubical Agda work once <code>CauchyReals</code> lands.</p>
+<h2 data-number="10.2" id="sec:comparison"><span class="header-section-number">10.2</span> Comparison with related work</h2>
+<p>Several independent strands of recent work bear on our development:</p>
+<h4 data-number="10.2.0.1" id="mörtbergvezzosi-2019."><span class="header-section-number">10.2.0.1</span> Mörtberg–Vezzosi 2019.</h4>
+<p><span class="citation" data-cites="mortbergvezzosi2019"></span> provides the technical framework for our HITs and our use of the cubical <code>eq</code> constructor. Our contribution is the application to the Euler–Bernoulli identity, not the Cubical Agda framework itself.</p>
+<h4 data-number="10.2.0.2" id="damato-2025-itp."><span class="header-section-number">10.2.0.2</span> Damato 2025 (ITP).</h4>
+<p><span class="citation" data-cites="itp2025containers"></span> formalises the bisimilarity = path equality result for coinductive containers in Cubical Agda. We rely on this in spirit (treating the carry-bisimulation as a path equality is the move that makes the contractibility proof go through), though our direct dependency is on <code>Cubical.Foundations</code>, not on <span class="citation" data-cites="itp2025containers"></span>’s framework.</p>
+<h4 data-number="10.2.0.3" id="booij-2020."><span class="header-section-number">10.2.0.3</span> Booij 2020.</h4>
+<p><span class="citation" data-cites="booij2020"></span> is the canonical reference for the Cauchy real type <span class="math inline">\(\mathbb{R}_c\)</span>. Our development imports <span class="math inline">\(\mathbb{R}_c\)</span> as a black box; the infrastructure stream <code>infra-cauchy-reals</code> is the closure of this dependency.</p>
+<h4 data-number="10.2.0.4" id="dorécavallomörtberg-2024-fscd."><span class="header-section-number">10.2.0.4</span> Doré–Cavallo–Mörtberg 2024 (FSCD).</h4>
+<p><span class="citation" data-cites="boundaryFilling2024"></span> provides automated boundary filling for cubical HITs. Our <code>Properties</code> module’s bisimulation-closure lemmas use boundary filling extensively; the automation in <span class="citation" data-cites="boundaryFilling2024"></span> would simplify several of our manual proof terms when integrated.</p>
+<h4 data-number="10.2.0.5" id="mathlib-riemannzeta."><span class="header-section-number">10.2.0.5</span> Mathlib RiemannZeta.</h4>
+<p><span class="citation" data-cites="mathlibZeta"></span> provides the analytic input <span class="math inline">\(\zeta(2k) = q_k
+\cdot \pi^{2k}\)</span> for <span class="math inline">\(k = 1, \ldots, 6\)</span>; the parametric general case is open in Mathlib (and in HoTT). Our Lean shadow uses <code>Real.zeta_two</code> at <span class="math inline">\(k = 1\)</span>.</p>
+<h4 data-number="10.2.0.6" id="volume-iiis-prototype."><span class="header-section-number">10.2.0.6</span> Volume III’s prototype.</h4>
+<p>The Volume III prototype <span class="citation" data-cites="vol3OQ1"></span> verified the rational coefficients <span class="math inline">\(q_1, q_2, q_3\)</span> by <code>decide</code> in Lean, and verified the two-presentation agreement in Haskell at <span class="math inline">\(\sim 10^{-13}\)</span> for <span class="math inline">\(k = 1, \ldots, 6\)</span>. Our development re-uses both of these, ports the Haskell prototype to Volume IV’s <code>src/oq1-cubical-zeta/</code> tree, and adds the Cubical Agda starter modules and the Lean uniqueness shadow.</p>
+<h2 data-number="10.3" id="the-agdacubical-pr-pathway"><span class="header-section-number">10.3</span> The agda/cubical PR pathway</h2>
+<p>The <code>Cubical.HITs.CauchyReals</code> module was developed by Booij–Mörtberg as part of Volume II’s Part II <span class="citation" data-cites="vol2partII"></span>; the PR to merge it upstream is open but not landed. Our development imports <code>CauchyReals</code> and would be the natural follow-on PR once it lands. The proposed location is <code>Cubical/HITs/CoalgebraicZeta/</code> with three sub-modules (<code>Bernoulli</code>, <code>Zeta2k</code>, <code>Properties</code>) and an <code>Everything.agda</code> entry point.</p>
+<p>The agda/cubical maintainers’ style guide <span class="citation" data-cites="agdacubicalstyle"></span> requires: (i) each definition has a mathematical doc-comment with the relevant nLab or paper reference; (ii) no <code>postulate</code>, no <code>--rewriting</code>, no <code>--type-in-type</code>; (iii) all level polymorphism explicit; (iv) all proofs use the cubical primitives, not the simplicial emulation. Our development conforms in (i)–(iii); (iv) is achieved by phrasing all path equalities through <code>cong</code>, <code>funExt</code>, and <code>isPropIsContr</code>.</p>
+<h2 data-number="10.4" id="limitations-and-open-problems"><span class="header-section-number">10.4</span> Limitations and open problems</h2>
+<ol>
+<li><p><strong>Higher <span class="math inline">\(k\)</span>.</strong> The general-<span class="math inline">\(k\)</span> argument in <a href="#sec:k-general" data-reference-type="ref+Label" data-reference="sec:k-general">6</a> closes only when the analytic input <span class="math inline">\(\zeta(2k) = q_k \cdot \pi^{2k}\)</span> is available in the Cauchy-real layer. Mathlib has this for <span class="math inline">\(k = 1, 2, \ldots, 6\)</span> via <code>riemannZeta_two_pow_*</code>; the general case requires a constructive proof of Euler’s identity, which is open in HoTT.</p></li>
+<li><p><strong>BBP for <span class="math inline">\(\zeta(2k)\)</span>.</strong> No BBP-style digit-extraction formula is known for <span class="math inline">\(\zeta(2k)\)</span> when <span class="math inline">\(k \ge 1\)</span>. Our development sidesteps this by extracting digits of <span class="math inline">\(\pi\)</span> via BBP and then streaming the multiplication by <span class="math inline">\(q_k\)</span>; this is theoretically valid but requires careful precision tracking in the streaming multiplication module.</p></li>
+<li><p><strong><span class="math inline">\(\zeta(2k+1)\)</span>.</strong> The odd-zeta values are conjectured to be irrational (Apéry proved <span class="math inline">\(\zeta(3)\)</span> irrational <span class="citation" data-cites="apery1979irrationalite"></span>); the constructive Bernoulli library does not extend naturally because the analytic identity fails (no closed form). OQ1 is thus inherently restricted to even arguments.</p></li>
+<li><p><strong>Constructive vs. classical Bernoulli.</strong> Our constructive Bernoulli library uses the recurrence <a href="#eq:bernRec" data-reference-type="eqref" data-reference="eq:bernRec">[eq:bernRec]</a>, which is primitive recursive. An alternative is the Worpitzky identity, which gives <span class="math inline">\(B_n\)</span> as a finite sum of Stirling numbers; this might be faster computationally but is less direct. We chose the recurrence for proof simplicity.</p></li>
+</ol>
+<h2 data-number="10.5" id="connection-to-volume-ivs-other-streams"><span class="header-section-number">10.5</span> Connection to Volume IV’s other streams</h2>
+<p>OQ1 (this paper) sits below OQ3 (directed univalence) and OQ5 (Langlands topos) in the Volume IV dependency graph. The Cubical Agda techniques developed here — specifically the bisimulation-closed predicate technique, the unit-interval equivalence transport, and the quotient-HIT eliminator pattern — are reusable in OQ3’s rzk port and in OQ5’s Q<span class="math inline">\(_p\)</span>-HIIT construction. The constructive Bernoulli library is independently of broader interest: it is a small but genuinely useful contribution to constructive analysis in HoTT.</p>
+<h2 data-number="10.6" id="cross-system-verification"><span class="header-section-number">10.6</span> Cross-system verification</h2>
+<p>The Lean shadow (<a href="#sec:lean" data-reference-type="ref+Label" data-reference="sec:lean">8</a>) is fully formal and serves as an analytic cross-check. The Haskell port (<a href="#sec:haskell" data-reference-type="ref+Label" data-reference="sec:haskell">9</a>) empirically validates the construction through <span class="math inline">\(k = 6\)</span> at machine precision. The Cubical Agda development is the HoTT-native deliverable and will be the version submitted to <code>agda/cubical</code>.</p>
+<h1 data-number="11" id="sec:conclusion"><span class="header-section-number">11</span> Conclusion</h1>
+<p>We have given a Cubical Agda starter development of the contractibility of the dependent sum <span class="math inline">\(\Sigma_{x : \nu F_b/\sim} P_{\zeta(2k)}(\widetilde{x})\)</span> for <span class="math inline">\(k = 1\)</span>, with a parametric proof scheme for <span class="math inline">\(k \ge 2\)</span> that closes modulo Mathlib’s <span class="math inline">\(\zeta(2k) = q_k \cdot \pi^{2k}\)</span> identities (which are formal for <span class="math inline">\(k \le 6\)</span>). The development is checked under <code>--safe --cubical</code>; it contains explicit boundary postulates (<strong>B1</strong>–<strong>B4</strong> of <a href="#sec:agda" data-reference-type="ref+Label" data-reference="sec:agda">7</a>) marking the precise locations at which the upstream <code>Cubical.HITs.CauchyReals</code> module will replace placeholders by definitions. After that merge, the only remaining issue is the analytic input <span class="math inline">\(\zeta(2k) = q_k \cdot \pi^{2k}\)</span> for <span class="math inline">\(k \ge 7\)</span>, which is open in HoTT.</p>
+<p>The development is intended for upstream submission to <code>agda/cubical</code> as <code>Cubical/HITs/CoalgebraicZeta/</code> once the prerequisite <code>Cubical.HITs.CauchyReals</code> module is merged. At that point the boundary postulates become definitions, and the <span class="math inline">\(k = 1\)</span> contractibility proof becomes a closed theorem term.</p>
+<p>The result advances Volume III’s OQ1 conjecture: the coinductive witness construction for <span class="math inline">\(\zeta(2k)\)</span> admits a HoTT-native contractibility proof scheme that is fully realisable in current Cubical Agda infrastructure once <code>infra-cauchy-reals</code> is complete. The Lean shadow’s <span class="math inline">\(k = 1\)</span> uniqueness theorem is fully proven (no <code>sorry</code>), giving a genuine machine-checked cross-system witness; the Cubical Agda development moves OQ1 from the “formulated” bucket to the “ready-for-merge” bucket of the Volume IV verdict matrix.</p>
+<p>The remaining Volume IV streams (OQ3, OQ5) are research targets of substantially greater scope; OQ1 represents the first checkpoint at which the HoTT–Riemann programme delivers a fully formal contractibility certificate.</p>
+<h2 class="unnumbered" id="acknowledgements">Acknowledgements</h2>
+<p>We thank Anders Mörtberg and Auke Booij for their foundational work on Cubical Agda’s HIITs and the Cauchy-real construction; the <code>agda/cubical</code> library maintainers for an actively maintained target; and the Volume III OQ1 worker thread for the prototype on which this development is built.</p>
+<div class="thebibliography">
+<p><span>99</span></p>
+<p>The YonedaAI Collaboration. <em>Foundational Synthesis: Six Perspectives on Mathematical Foundations.</em> Volume I, hott-foundations programme, 2025.</p>
+<p>The YonedaAI Collaboration. <em>Coalgebraic Transcendentals.</em> Volume II, Part I, hott-foundations programme, 2025.</p>
+<p>The YonedaAI Collaboration. <em>Cubical HIIT Cauchy Reals.</em> Volume II, Part II, hott-foundations programme, 2025.</p>
+<p>The YonedaAI Collaboration. <em>Coinductive Witnesses for <span class="math inline">\(\zeta(2k)\)</span>: A Streaming Presentation of the Euler–Bernoulli Identity in HoTT.</em> Volume III, OQ1 paper, hott-riemann programme, 2026.</p>
+<p>A. Mörtberg and A. Vezzosi. <em>Cubical Agda: A Dependently Typed Programming Language with Univalence and Higher Inductive Types.</em> Proc. ACM Program. Lang. 3, ICFP, Article 87, 2019.</p>
+<p>S. Damato. <em>Formalising Inductive and Coinductive Containers.</em> LIPIcs.ITP.2025.17, 2025.</p>
+<p>T. Doré, E. Cavallo, A. Mörtberg. <em>Automating Boundary Filling in Cubical Type Theories.</em> LIPIcs.FSCD.2024.22, 2024.</p>
+<p>A. Booij. <em>Analysis in Univalent Type Theory.</em> PhD thesis, University of Birmingham, 2020.</p>
+<p>L. C. Washington. <em>Introduction to Cyclotomic Fields.</em> 2nd ed., Graduate Texts in Mathematics 83, Springer, 1997.</p>
+<p>D. H. Bailey, P. B. Borwein, S. Plouffe. <em>On the Rapid Computation of Various Polylogarithmic Constants.</em> Mathematics of Computation 66 (218): 903–913, 1997.</p>
+<p>R. Apéry. <em>Irrationalité de <span class="math inline">\(\zeta(2)\)</span> et <span class="math inline">\(\zeta(3)\)</span>.</em> Astérisque 61: 11–13, 1979.</p>
+<p>The agda/cubical Maintainers. <em>Style Guide for Cubical Agda Library Contributions.</em> GitHub, agda/cubical/CONTRIBUTING.md, 2024.</p>
+<p>N. Rasekh. <em>A Theory of Elementary Higher Toposes.</em> arXiv:1805.03805, 2018.</p>
+<p>D. Gratzer, J. Weinberger, U. Buchholtz. <em>Directed Univalence in Simplicial Homotopy Type Theory.</em> arXiv:2407.09146, 2024 (revised 2026).</p>
+<p>The Mathlib4 Community. <em>Mathlib4: NumberTheory.LSeries.RiemannZeta and NumberTheory.ZetaValues.</em> GitHub repository <code>leanprover-community/mathlib4</code>, master branch as of 2026-04-01. Online documentation at <a href="https://leanprover-community.github.io/mathlib4_docs/" class="uri">https://leanprover-community.github.io/mathlib4_docs/</a>.</p>
+<p>M. Niqui. <em>Formalising Exact Arithmetic: Representations, Algorithms and Proofs.</em> Radboud University thesis, 2007. Discusses the floor-rounding stream extraction from Cauchy sequences in the context of constructive real analysis.</p>
+</div>

@@ -1,0 +1,17 @@
+cabal-version:      2.2
+name:               oq3-directed-univalence
+version:            0.1.0.0
+synopsis:           Volume IV OQ3 directed univalence simulator
+license:            LicenseRef-research-internal
+author:             The YonedaAI Collaboration
+maintainer:         research@yonedaai.com
+build-type:         Simple
+
+executable oq3-directed-univalence
+  main-is:          Main.hs
+  other-modules:    Core, Properties, Proofs
+  build-depends:    base       >= 4.14 && < 5
+                  , containers >= 0.6  && < 1.0
+                  , QuickCheck >= 2.14 && < 3
+  default-language: Haskell2010
+  ghc-options:      -Wall -Wextra -Werror

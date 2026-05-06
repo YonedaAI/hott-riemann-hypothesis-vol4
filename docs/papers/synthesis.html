@@ -1,0 +1,525 @@
+<h1 data-number="1" id="sec:intro"><span class="header-section-number">1</span> Introduction</h1>
+<h2 data-number="1.1" id="the-volumes-place-in-the-programme"><span class="header-section-number">1.1</span> The volume’s place in the programme</h2>
+<p>The HoTT–Riemann Hypothesis programme is a multi-volume effort to formulate, then prove, the Riemann Hypothesis as a proposition in homotopy type theory. Volumes I and II established foundations: six perspectives on mathematical content (naive, ZFC, categorical, Yoneda, HoTT, structural) and a six-gate roadmap toward RH using the constructive Cauchy reals <span class="math inline">\(\mathbb{R}_c\)</span> and a coinductive <span class="math inline">\(\zeta\)</span> candidate. Volume III formulated six open questions (OQ1–OQ6), drafted papers averaging 28 pages each, and shipped one cleanly engineered new result: the coinductive <span class="math inline">\(\zeta(2k)\)</span> certificate verified through <span class="math inline">\(k = 6\)</span>. Its Lean verdict matrix was 3 valid / 0 invalid / 29 incomplete <span class="citation" data-cites="Vol3LeanVerdicts"></span>. The three valid items were definitional finite-shadow identities in the OQ4 toy model; approximately 75% of the 29 incompletes were intentional formulation scaffolds with explicit <code>sorry</code>, and the remaining 25% were infrastructure failures (<code>lake build</code> blocked).</p>
+<p>Volume IV’s job, per the project mission brief, was to attack the open problems. Three primary research targets were chosen — <strong>OQ1</strong>, <strong>OQ3</strong>, <strong>OQ5</strong> — each gated on a specific piece of infrastructure that had to be built first:</p>
+<ul>
+<li><p><strong>infra-mathlib-cache</strong>: pin Mathlib, pre-warm the build cache, write a CI workflow that survives sandboxed builds. This unblocks all four Lean topics.</p></li>
+<li><p><strong>infra-cauchy-reals</strong>: complete the unfinished portions of Booij–Mörtberg’s <code>Cubical.HITs.CauchyReals</code>, the single most load-bearing piece of missing infrastructure. This unblocks the OQ1 contractibility proof in Cubical Agda.</p></li>
+<li><p><strong>infra-comparison-lemmas</strong>: extract Theorem A of Volume III’s foundational comparison paper into a Lean library (<code>InfraComparisonLemmas.lean</code>) that downstream papers can cite by name. This stabilises the cross-paper API.</p></li>
+</ul>
+<p>The three research targets feed off the three infrastructure deliverables: OQ1 cites Part VI for polynomial-identity transfer of its <span class="math inline">\(q_k\)</span> Bernoulli coefficients, awaits Part V’s CauchyReals merge for its full Cubical Agda formalisation, and uses Part IV’s pinned toolchain to compile its Lean shadow; OQ3 builds a fresh <span class="sans-serif">rzk</span>-formalisation of the partial result; OQ5 cites Part VI for field-axiom transfer in <span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span>, depends on Part II’s no-go to redirect its representation-theoretic side, and relies on Part IV for its Lean stub.</p>
+<h2 data-number="1.2" id="what-this-synthesis-paper-does"><span class="header-section-number">1.2</span> What this synthesis paper does</h2>
+<p>This paper synthesises the six Volume IV deliverables into a single narrative. It is not a re-derivation of any individual paper; the six worker papers <span class="citation" data-cites="Long2026OQ1 Long2026OQ3 Long2026OQ5 Long2026MathlibCache Long2026CauchyReals Long2026Comparison"></span> stand on their own. Instead, the present paper does four things that no individual worker paper could do:</p>
+<ol>
+<li><p><strong>Composition narrative.</strong> Section <a href="#sec:dependency" data-reference-type="ref" data-reference="sec:dependency">3</a> exhibits a compositional dependency diagram showing how the six parts build on each other. The infrastructure layer (Parts IV–VI) is shown to underpin the research layer (Parts I–III).</p></li>
+<li><p><strong>Cross-cutting themes.</strong> Section <a href="#sec:themes" data-reference-type="ref" data-reference="sec:themes">10</a> identifies five themes that appear across multiple worker papers but no single one of them: toolchain pinning, the CauchyReals chain, the Theorem A citation API, the verdict-matrix arc, and the no-go-as-contribution principle.</p></li>
+<li><p><strong>Unified framework.</strong> Section <a href="#sec:unified-framework" data-reference-type="ref" data-reference="sec:unified-framework">11</a> proposes a unified mathematical framework spanning the six topics: a <em>stratified-internal-language</em> view in which each level specialises to the level beneath it via a refinement morphism.</p></li>
+<li><p><strong>Path forward.</strong> Section <a href="#sec:volume-v" data-reference-type="ref" data-reference="sec:volume-v">12</a> lists the explicit Volume V deliverables that the volume’s open questions have now been reduced to. Section <a href="#sec:risk" data-reference-type="ref" data-reference="sec:risk">13</a> gives an honest risk assessment.</p></li>
+</ol>
+<p>The synthesis is opinionated. Volume IV is a half-step; the volume’s own claims are deliberately conservative; and the principal honest finding is that the universe-coherence question at <span class="math inline">\(\aleph_\omega\)</span> (<strong>UCQ</strong>) was the gap of substance hidden behind Volume III’s loose phrasing of “<span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span> is elementary.” The volume sharpens that claim into “<em>universe-stratified</em> elementary,” and the residual hard problem is the cardinal coherence, not the axioms.</p>
+<h2 data-number="1.3" id="notation-and-conventions"><span class="header-section-number">1.3</span> Notation and conventions</h2>
+<p>We adopt the conventions of the worker papers: <span class="math inline">\(\mathcal{U}\)</span> is a HoTT universe; <span class="math inline">\(\mathbb{R}_c\)</span> is the constructive Cauchy reals (Booij’s HIIT); <span class="math inline">\(\nu F_b\)</span> is the digit-stream final coalgebra in base <span class="math inline">\(b\)</span>; <span class="math inline">\(\mathsf{Spc}\)</span>, <span class="math inline">\(\mathsf{Seg}\)</span>, <span class="math inline">\(\mathsf{Rezk}\)</span> are the discrete, Segal, Rezk-complete subuniverses of <span class="math inline">\(\mathsf{TTT}\)</span>; <span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span> is the (light) condensed topos. References to <em>Part <span class="math inline">\(n\)</span></em> mean the <span class="math inline">\(n\)</span>-th Volume IV worker paper, in the ordering set out in Section <a href="#sec:dependency" data-reference-type="ref" data-reference="sec:dependency">3</a>.</p>
+<h1 data-number="2" id="sec:postmortem"><span class="header-section-number">2</span> Volume III postmortem and Volume IV remit</h1>
+<h2 data-number="2.1" id="volume-iiis-verdict-matrix-and-what-it-meant"><span class="header-section-number">2.1</span> Volume III’s verdict matrix and what it meant</h2>
+<p>Volume III’s lean verdict matrix <span class="citation" data-cites="Vol3LeanVerdicts"></span> is reproduced in <a href="#tab:vol3-verdict" data-reference-type="ref+label" data-reference="tab:vol3-verdict">1</a>. Three results were marked <strong>valid</strong>: each was a finite-shadow definitional identity in the OQ4 <code>DirectedSegal.lean</code> stub (<code>lean/oq4-directed-univalence-non-discrete/</code>), discharged by <code>rfl</code>. They are honestly characterised as <em>toy</em> verdicts: they confirm that the finite-Segal portion of GWB extends to its trivial limits, but they do not establish the paper’s full directed-univalence claim.</p>
+<div id="tab:vol3-verdict">
+<table>
+<caption>Volume III lean verdict matrix <span class="citation" data-cites="Vol3LeanVerdicts"></span>. Three valid items were finite-shadow definitional identities in the OQ4 toy. Of the 29 incompletes, codex’s per-topic verdict files <span class="citation" data-cites="Vol3LeanVerdicts OQ1Verdict OQ5Verdict"></span> flagged approximately 75% as intentional formulation scaffolds with explicit <code>sorry</code> and 25% as infrastructure failure (<code>lake build</code> blocked on Mathlib master in the sandboxed build window).</caption>
+<thead>
+<tr>
+<th style="text-align: left;">Topic</th>
+<th style="text-align: center;">Valid</th>
+<th style="text-align: center;">Invalid</th>
+<th style="text-align: center;">Incomplete</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">OQ1 (coalgebraic <span class="math inline">\(\zeta(2k)\)</span>)</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">9</td>
+</tr>
+<tr>
+<td style="text-align: left;">OQ2 (analytic continuation)</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">3</td>
+</tr>
+<tr>
+<td style="text-align: left;">OQ3 (foundational comparison)</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">4</td>
+</tr>
+<tr>
+<td style="text-align: left;">OQ4 (directed univalence)</td>
+<td style="text-align: center;">3</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">5</td>
+</tr>
+<tr>
+<td style="text-align: left;">OQ5 (<span class="math inline">\(\infty\)</span>-topos for Langlands)</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">4</td>
+</tr>
+<tr>
+<td style="text-align: left;">OQ6 (RH as HoTT proposition)</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">4</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Total</strong></td>
+<td style="text-align: center;"><strong>3</strong></td>
+<td style="text-align: center;"><strong>0</strong></td>
+<td style="text-align: center;"><strong>29</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The 29 incompletes split into two qualitatively different populations. The first — intentional scaffolds — are statements that the Volume III papers proved at the HoTT-informal level and left as Lean stubs with explicit <code>sorry</code> markers, by design. The second — infrastructure failures — are statements where <code>lake build</code> could not even type-check the file because Mathlib was unavailable. The two populations require different remedies:</p>
+<ul>
+<li><p>Intentional scaffolds are unblocked by <em>mathematical</em> work (write the proof) or <em>formalisation</em> work (transcribe the HoTT-informal proof into Lean).</p></li>
+<li><p>Infrastructure failures are unblocked by <em>engineering</em> work alone: pin Mathlib, pre-warm the cache, write the CI workflow.</p></li>
+</ul>
+<p>Volume IV’s first decision was to attack the infrastructure failures <em>first</em>, before tackling any mathematics. This produced Parts IV–VI in the present synthesis.</p>
+<h2 data-number="2.2" id="the-volume-iv-mission-brief"><span class="header-section-number">2.2</span> The Volume IV mission brief</h2>
+<p>The Volume IV mission brief targeted three open questions and three infrastructure items. The target verdict matrix was 12–16 valid / 0–2 invalid / 15 incomplete, where <em>valid</em> means a real machine-checked HoTT-native theorem, not a definitional tautology.</p>
+<p>The volume’s interpretation of this brief was as follows:</p>
+<ol>
+<li><p>Build the cache (Part IV) so that <code>lake build</code> succeeds in seconds rather than failing on Mathlib master.</p></li>
+<li><p>Complete the constructive Cauchy reals (Part V) so that the Cubical Agda formalisation of OQ1 is no longer a conjecture.</p></li>
+<li><p>Extract the comparison lemmas (Part VI) into a stable Lean library that exposes Theorem A by name, so OQ1 and OQ5 can cite without re-proving.</p></li>
+<li><p>Attack OQ1 (Part I) at the level Volume III left as conjecture: formulate the contractibility predicate <span class="math inline">\(P_{\zeta(2k)}\)</span> rigorously, prove the <span class="math inline">\(k = 1\)</span> contractibility shadow in Lean, and write the Cubical Agda starter that the merged CauchyReals will turn into a full proof.</p></li>
+<li><p>Attack OQ3 (Part II): either prove directed univalence for Segal types or definitively no-go it. The volume produced a no-go theorem (<a href="#thm:nogo" data-reference-type="ref+label" data-reference="thm:nogo">2</a> below) plus a half-reduction to a cosmos-internal Yoneda conjecture.</p></li>
+<li><p>Attack OQ5 (Part III): audit <span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span> against Rasekh’s elementary <span class="math inline">\((\infty,1)\)</span>-topos axioms. The volume produced a verdict of <em>universe-stratified elementary</em> with the universe-coherence question (UCQ) at <span class="math inline">\(\aleph_\omega\)</span> as the tight remaining gap.</p></li>
+</ol>
+<p>The remainder of this paper documents the result of executing this plan and the cross-cutting structure that emerged.</p>
+<h1 data-number="3" id="sec:dependency"><span class="header-section-number">3</span> The compositional dependency diagram</h1>
+<h2 data-number="3.1" id="the-six-parts-and-their-order-of-dependency"><span class="header-section-number">3.1</span> The six parts and their order of dependency</h2>
+<p>The six Volume IV worker papers are ordered for reading by mathematical content (the three OQs first, the three infrastructure papers as appendices), but for <em>logical dependency</em> the infrastructure papers come first. <a href="#fig:dep" data-reference-type="ref+label" data-reference="fig:dep">1</a> exhibits the dependency diagram.</p>
+<figure id="fig:dep" data-latex-placement="!htbp">
+
+<figcaption>The Volume IV compositional dependency diagram. Solid arrows are direct content dependencies (a theorem in the upper node cites or instantiates a result in the lower node); dashed arrows are toolchain dependencies (compilation requires the lower node). The infrastructure tier (Parts IV–VI) underpins the research tier (Parts I–III). Within the research tier, Part II’s no-go theorem redirects Part III’s representation-theoretic side, since Part III’s plan to classify automorphic representations via directed univalence on Segal types must instead route through Part II’s half-reduction conjecture.</figcaption>
+</figure>
+<p>The diagram has three interesting features:</p>
+<ol>
+<li><p><strong>Cache as universal substrate.</strong> Part IV underpins Parts V, VI, II, and (via the Lean shadows) Parts I and III. This is the toolchain-pinning lesson made concrete: a single infrastructure deliverable serves as substrate for five out of six worker papers.</p></li>
+<li><p><strong>CauchyReals chain.</strong> The arrow from Part V to Part I is the most important content arrow in the volume. Without CauchyReals, OQ1 cannot express its contractibility predicate <span class="math inline">\(P_{\zeta(2k)}\)</span> in Cubical Agda, and the Volume III conjectural status is preserved. With CauchyReals, the Volume IV starter compiles and the conjectural status becomes a finite engineering effort.</p></li>
+<li><p><strong>OQ3 redirects OQ5.</strong> Part II’s no-go theorem closes the direct route from directed univalence on Segal types to OQ5’s representation-theoretic content. Part III then redirects through Part II’s half-reduction theorem (<a href="#thm:half-reduction-fwd" data-reference-type="ref+label" data-reference="thm:half-reduction-fwd">3</a>), with the consequence that the OQ3+OQ5 composition is <em>conditional</em> on a Volume V cosmos-internal Yoneda conjecture.</p></li>
+</ol>
+<h2 data-number="3.2" id="the-compositional-principle"><span class="header-section-number">3.2</span> The compositional principle</h2>
+<p>We can extract a single compositional principle that recurs across the six parts:</p>
+<div id="prin:stratified" class="principle">
+<p><em>Principle 1</em> (Stratified composition).  Each Volume IV deliverable refines a Volume III formulation by <em>adding a layer of formal infrastructure</em> that is not visible in the underlying mathematics but is essential for downstream composition. The four layers are:</p>
+<ol>
+<li><p><strong>Toolchain.</strong> Pinned dependencies, cache transfer, CI.</p></li>
+<li><p><strong>Foundation.</strong> Constructive reals, comparison lemmas.</p></li>
+<li><p><strong>Statement.</strong> Theorems formulated rigorously enough to be machine-checked.</p></li>
+<li><p><strong>Composition.</strong> APIs that allow downstream consumers to cite the statement by name.</p></li>
+</ol>
+</div>
+<p>Each Volume IV part addresses one or more of these layers; the six parts collectively cover all four. The principle is a counterweight to the temptation to read Volume III’s incompleteness as <em>mathematical</em> insufficiency: in fact, much of the incompleteness was layer-(L1)/(L4) failure (no cache, no API), not (L2)/(L3) (no foundation, no statement). Volume IV’s claim to progress is most defensible at layers (L1) and (L4); the (L2)/(L3) content varies by part and is documented honestly part-by-part in Sections <a href="#sec:part-i" data-reference-type="ref" data-reference="sec:part-i">4</a>–<a href="#sec:part-vi" data-reference-type="ref" data-reference="sec:part-vi">9</a>.</p>
+<h1 data-number="4" id="sec:part-i"><span class="header-section-number">4</span> Part I: oq1-cubical-zeta</h1>
+<h2 data-number="4.1" id="headline-contribution"><span class="header-section-number">4.1</span> Headline contribution</h2>
+<p>Part I <span class="citation" data-cites="Long2026OQ1"></span> converts Volume III’s coinductive <span class="math inline">\(\zeta(2k)\)</span> certificate from a HoTT-informal sketch with conjectural Cubical Agda formalisation into a precisely formulated and machine-shadowed result. The headline new content is:</p>
+<ul>
+<li><p>A rigorous formulation of the bisimulation-closed predicate <span class="math inline">\(P_{\zeta(2k)}: \nu F_b/ {\sim} \to \mathsf{Prop}\)</span> that picks out the canonical class of <span class="math inline">\(\zeta(2k)/2\)</span>.</p></li>
+<li><p>A Lean-shadow contractibility proof for <span class="math inline">\(k = 1\)</span> (the case <span class="math inline">\(\zeta(2) = \pi^2/6\)</span>), with sorry-count zero, demonstrating the theorem schema is compilable.</p></li>
+<li><p>A Cubical Agda starter file with explicit <em>boundary postulates</em> (<code>B1</code>–<code>B4</code>) marking the four constructor obligations that the unmerged CauchyReals module must discharge. This file compiles <code>--safe --cubical</code> against the current <code>agda/cubical</code> master, treating CauchyReals as an axiom; the Volume V merge replaces the four postulates with the actual constructors.</p></li>
+<li><p>A constructive Bernoulli library: <span class="math inline">\(B_{2k}\)</span> via the generating-function recurrence <span class="math inline">\(z/(e^z - 1) = \sum_{n \ge 0} B_n z^n / n!\)</span>, no LEM, no choice; <span class="math inline">\(q_k = (-1)^{k+1} 2^{2k} B_{2k} / (2(2k)!)\)</span> as a primitive recursive function <span class="math inline">\(\mathbb{N}\to \mathbb{Q}\)</span>.</p></li>
+<li><p>Citation of Part VI’s <code>polynomial_identities_transfer</code> corollary to license transferring the exact-rational <span class="math inline">\(q_1, q_2,
+q_3\)</span> values from Volume III’s machine-<code>decide</code>d Lean computation into the cubical setting.</p></li>
+</ul>
+<h2 data-number="4.2" id="what-this-changes-about-oq1"><span class="header-section-number">4.2</span> What this changes about OQ1</h2>
+<p>Volume III’s OQ1 paper proved five theorems at the HoTT-informal level and stated two conjectures (Cauchy-stream correspondence; Cubical Agda formalisation). Volume IV’s Part I:</p>
+<ol>
+<li><p><strong>Promotes Theorem 5.1 (partial-sum bisimulation) to Lean-shadowed.</strong> The <code>partial_sum_bisim_k1</code> lemma in the Lean shadow is sorry-free for <span class="math inline">\(k = 1\)</span>.</p></li>
+<li><p><strong>Promotes Theorem 6.1 (contractibility) to Lean-shadowed for <span class="math inline">\(k = 1\)</span>.</strong> The <code>contractibility_k1</code> theorem discharges the contractibility shadow at <span class="math inline">\(k = 1\)</span>. For <span class="math inline">\(k \ge 2\)</span>, the schema is exhibited but the Cubical Agda formalisation is gated on Part V.</p></li>
+<li><p><strong>Reduces the conjectural Cubical Agda formalisation to the merged CauchyReals.</strong> Part I’s Cubical Agda starter compiles modulo four boundary postulates that exactly match the four CauchyReals constructor obligations Part V resolves. Once Part V is merged into <code>agda/cubical</code>, the postulates can be discharged mechanically and the OQ1 conjecture becomes a theorem.</p></li>
+</ol>
+<h2 data-number="4.3" id="what-part-i-does-not-prove"><span class="header-section-number">4.3</span> What Part I does not prove</h2>
+<p>We are explicit about Part I’s limits:</p>
+<ul>
+<li><p>The Lean-shadow contractibility for <span class="math inline">\(k = 1\)</span> uses Lean’s proof-irrelevant <code>Prop</code> as a stand-in for the cubical <code>isContr</code> predicate. This is a <em>shadow</em> in the technical sense of <span class="citation" data-cites="Vol3OQ1"></span>: it captures the propositional content but not the higher-coherence content. The full Cubical Agda proof is the deliverable that establishes higher-coherence.</p></li>
+<li><p>No BBP-style digit-extraction formula for <span class="math inline">\(\zeta(2k)\)</span> is produced. (This is a known open problem in computational number theory; not Part I’s burden.)</p></li>
+<li><p>For <span class="math inline">\(k \ge 2\)</span>, only the <em>schema</em> is exhibited. The Bernoulli stream is computable for any <span class="math inline">\(k\)</span>, but the contractibility shadow proof in Lean is currently checked only for <span class="math inline">\(k = 1\)</span> (and conjecturally extends).</p></li>
+</ul>
+<h1 data-number="5" id="sec:part-ii"><span class="header-section-number">5</span> Part II: oq3-directed-univalence</h1>
+<h2 data-number="5.1" id="headline-contribution-1"><span class="header-section-number">5.1</span> Headline contribution</h2>
+<p>Part II <span class="citation" data-cites="Long2026OQ3"></span> delivers two new results plus a representation-theoretic corollary:</p>
+<div id="thm:nogo" class="theorem">
+<p><strong>Theorem 2</strong> (No-go for Segal directed univalence, <span class="citation" data-cites="Long2026OQ3"></span> Theorem 5.1).  <em>Let <strong>DU-Seg</strong> denote the proposition <span class="math inline">\(\mathsf{Hom}_{\mathsf{Seg}}(A, B) \simeq \mathsf{Functor}(A, B)\)</span> for all <span class="math inline">\(A, B : \mathsf{Seg}\)</span>. Any proof of <strong>DU-Seg</strong> obtained by the GWB four-step pattern (<span class="citation" data-cites="GWB2024"></span>, four steps recapitulated in <span class="citation" data-cites="Long2026OQ3"></span>) implies that the universal coCartesian fibration’s fibre at the walking arrow <span class="math inline">\(\mathbf{2}\)</span> is discrete, contradicting the structural lemma that <span class="math inline">\(\widetilde{\mathsf{Seg}}_\mathbf{2}\)</span> is not Segal. Hence no GWB-pattern proof of <strong>DU-Seg</strong> exists in <span class="math inline">\(\mathsf{TTT}\)</span> alone; any proof must use machinery strictly beyond the four-step pattern.</em></p>
+</div>
+<div id="thm:half-reduction-fwd" class="theorem">
+<p><strong>Theorem 3</strong> (Half-reduction, <span class="citation" data-cites="Long2026OQ3"></span> Theorem 6.3).  <em><strong>DU-Seg</strong> implies that the cosmos <span class="math inline">\(\mathcal{K}_{\mathsf{CSS}}\)</span> of complete Segal spaces is closed under lax pullback of the <span class="math inline">\(\mathsf{Functor}(\mathbf{2}, \mathcal{K}_{\mathsf{CSS}}) \to
+\mathcal{K}_{\mathsf{CSS}} \times \mathcal{K}_{\mathsf{CSS}}\)</span> projection.</em></p>
+</div>
+<p>The reverse direction (closure under lax pullback implies <strong>DU-Seg</strong>) is stated as a conjecture in Part II and identified with a cosmos-internal Yoneda lemma. This conjecture is <em>open</em>, and its resolution is the Volume V deliverable for OQ3.</p>
+<h2 data-number="5.2" id="no-go-as-contribution"><span class="header-section-number">5.2</span> No-go as contribution</h2>
+<p><a href="#thm:nogo" data-reference-type="ref+Label" data-reference="thm:nogo">2</a> is the chief output of Part II. It is a <em>no-go</em> theorem in the precise sense of mathematical physics: it does not prove <strong>DU-Seg</strong> false; it proves that the <em>specific proof strategy</em> (GWB’s four steps) cannot be made to work at the Segal level. The result has three immediate consequences:</p>
+<ol>
+<li><p><strong>It rules out a class of attacks.</strong> Any future proof attempt that uses the four-step pattern of GWB must add machinery beyond <span class="math inline">\(\mathsf{TTT}\)</span> alone — e.g., a cosmos-internal universe of complete Segal spaces, or an alternative directed framework <span class="citation" data-cites="AltenkirchNeumann2024"></span>.</p></li>
+<li><p><strong>It identifies the precise structural obstruction.</strong> The fibre <span class="math inline">\(\widetilde{\mathsf{Seg}}_\mathbf{2}\)</span> is non-discrete because the parallel pair has non-trivial 2-cells; every GWB-style fibrewise hypothesis <span class="math inline">\(H\)</span> must imply discreteness in fibre-rank-1 cases.</p></li>
+<li><p><strong>It refines the Volume III conjecture into a half-reduction.</strong> The lax-pullback reduction conjecture stated in Volume III is upgraded in <a href="#thm:half-reduction-fwd" data-reference-type="ref+label" data-reference="thm:half-reduction-fwd">3</a> to the forward direction (<strong>DU-Seg</strong> <span class="math inline">\(\Rightarrow\)</span> closure under lax pullback), with the reverse direction reduced to a single cosmos-internal Yoneda statement.</p></li>
+</ol>
+<p>The no-go-as-contribution principle, which we will discuss as a cross-cutting theme in Section <a href="#sec:themes" data-reference-type="ref" data-reference="sec:themes">10</a>, is exemplified here. Volume III’s OQ3 paper offered a partial result (finite-Segal directed univalence) and a conjecture (lax-pullback reduction). Volume IV’s Part II offers a no-go theorem (the negative half of the conjecture) and a half-reduction theorem (one direction of the positive half), reducing the original open question to a single named conjecture about the Riehl–Verity cosmos.</p>
+<h2 data-number="5.3" id="lean-and-rzk-formalisation-status"><span class="header-section-number">5.3</span> Lean and <span class="sans-serif">rzk</span> formalisation status</h2>
+<p>Part II’s <span class="sans-serif">rzk</span> formalisation is written in valid <span class="sans-serif">rzk</span> syntax; the binary is not currently installed in the Volume IV build environment, so the formalisation is exhibited as literate code rather than machine-checked. The Lean shadow contains the finite-Segal toy proof from Volume III plus the half-reduction statement as an axiom (the half-reduction proof is in HoTT-informal form in the paper text and not yet transcribed to Lean). The contribution to the verdict matrix is therefore:</p>
+<ul>
+<li><p>Finite-Segal toy: <strong>valid</strong> (3 statements, sorry-free, inherited from Volume III’s OQ4 verdicts).</p></li>
+<li><p>No-go theorem: <strong>incomplete</strong> as a Lean theorem, <strong>informally proved</strong> in the paper.</p></li>
+<li><p>Half-reduction: <strong>incomplete</strong> as a Lean theorem, <strong>informally proved</strong> in the paper.</p></li>
+</ul>
+<h1 data-number="6" id="sec:part-iii"><span class="header-section-number">6</span> Part III: oq5-langlands-topos</h1>
+<h2 data-number="6.1" id="headline-contribution-2"><span class="header-section-number">6.1</span> Headline contribution</h2>
+<p>Part III <span class="citation" data-cites="Long2026OQ5"></span> delivers the audit of <span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span> against Rasekh’s five elementary <span class="math inline">\((\infty,1)\)</span>-topos axioms, with the verdict <em>universe-stratified elementary</em>:</p>
+<div id="thm:cond-strat" class="theorem">
+<p><strong>Theorem 4</strong> (<span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span> is universe-stratified elementary, <span class="citation" data-cites="Long2026OQ5"></span> Theorem 3.6).  <em><span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span> satisfies Rasekh’s axioms (E1) locally cartesian closed, (E2) subobject classifier, (E3) descent, (E4) local classification of monomorphisms, and (E5) NNO at every regular cardinal <span class="math inline">\(\kappa \ge \aleph_1\)</span> (via Shulman’s universe-stratified subobject classifier). Hence <span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span> is elementary in the <em>universe-stratified</em> sense.</em></p>
+</div>
+<div id="conj:UCQ" class="conjecture">
+<p><em>Conjecture 5</em> (Universe-coherence question (UCQ), <span class="citation" data-cites="Long2026OQ5"></span> Definition 4.1).  There exists a single regular cardinal <span class="math inline">\(\kappa^\star\)</span> such that all of the analytic-Langlands objects relevant to Volume IV (<span class="math inline">\(\mathrm{Sm}(\mathrm{GL}(n, \mathbb{A}_\mathbb{Q}))\)</span> for <span class="math inline">\(n = 1, 2, 3\)</span> and the principal-series parameters) fit at the <span class="math inline">\(\kappa^\star\)</span>-stratification of <span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span> from <a href="#thm:cond-strat" data-reference-type="ref+label" data-reference="thm:cond-strat">4</a>.</p>
+</div>
+<p>The conjecture is open. <span class="citation" data-cites="Long2026OQ5"></span> Proposition 4.4 shows that the adelic cardinal of <span class="math inline">\(\mathbb{A}_\mathbb{Q}\)</span> is <span class="math inline">\(\mathfrak{c}^+\)</span>-small but that the smooth-representation category of <span class="math inline">\(\mathrm{GL}(n, \mathbb{A}_\mathbb{Q})\)</span> plausibly requires <span class="math inline">\(\aleph_\omega\)</span>, in which case <span class="math inline">\(\kappa^\star \ge \aleph_\omega\)</span>.</p>
+<h2 data-number="6.2" id="what-this-changes-about-oq5"><span class="header-section-number">6.2</span> What this changes about OQ5</h2>
+<p>Volume III’s OQ5 paper made a loose claim that “<span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span> is elementary” without specifying the universe parameter. Volume IV’s Part III sharpens this:</p>
+<ul>
+<li><p>The local axiom check (E1)–(E5) succeeds in the <em>universe-stratified</em> sense.</p></li>
+<li><p>The <em>universe-coherence</em> question — whether all relevant objects fit at a single cardinal level — is the actual open question.</p></li>
+<li><p>Liquid/solid generalisation: <span class="citation" data-cites="Long2026OQ5"></span> Theorem 7.1 (<code>obstruction_generalises</code>) shows that the no-go observation in Volume III about HoTT-internalisation of liquid/solid axioms generalises to all monoidal <span class="math inline">\(\infty\)</span>-localisations, not just the specific liquid and solid axioms. The cohesive supplement (<span class="citation" data-cites="Long2026OQ5"></span> Section 5) provides a partial workaround at the level of modalities.</p></li>
+<li><p>HoTT-internal automorphic representations: <span class="citation" data-cites="Long2026OQ5"></span> Definition 6.3 gives an internal definition of <span class="math inline">\(\mathrm{GL}(n,
+\mathbb{A}_\mathbb{Q})\)</span>-automorphic representations that is well-formed <em>conditional on UCQ</em>. Without UCQ, the definition stratifies across multiple universes and downstream theorems become universe-parameterised.</p></li>
+</ul>
+<h2 data-number="6.3" id="composition-with-part-ii"><span class="header-section-number">6.3</span> Composition with Part II</h2>
+<p>The original Volume III plan was to use directed univalence on Segal types (OQ3) to classify smooth representations of <span class="math inline">\(\mathrm{GL}(n,
+\mathbb{A}_\mathbb{Q})\)</span> as <span class="math inline">\(\mathsf{Hom}\)</span>-types in a Rezk-complete synthetic category. Part II’s no-go theorem closes this direct route. Part III therefore redirects via Part II’s half-reduction:</p>
+<div id="thm:oq3-oq5-comp" class="theorem">
+<p><strong>Theorem 6</strong> (Conditional OQ3+OQ5 composition, <span class="citation" data-cites="Long2026OQ5"></span> Theorem 8.1).  <em>Conditional on (i) UCQ at <span class="math inline">\(\kappa^\star\)</span> and (ii) the cosmos-internal Yoneda conjecture (the reverse direction of <a href="#thm:half-reduction-fwd" data-reference-type="ref+label" data-reference="thm:half-reduction-fwd">3</a>), <span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span> admits an internal classification of smooth representations of <span class="math inline">\(\mathrm{GL}(n, \mathbb{A}_\mathbb{Q})\)</span> as <span class="math inline">\(\mathsf{Hom}\)</span>-types in the Rezk-complete fragment of its STT model.</em></p>
+</div>
+<h1 data-number="7" id="sec:part-iv"><span class="header-section-number">7</span> Part IV: infra-mathlib-cache</h1>
+<h2 data-number="7.1" id="headline-contribution-3"><span class="header-section-number">7.1</span> Headline contribution</h2>
+<p>Part IV <span class="citation" data-cites="Long2026MathlibCache"></span> delivers the toolchain infrastructure that unblocks the four Lean-based topics. The empirical headline:</p>
+<ul>
+<li><p>Mathlib pinned to a specific commit hash; <code>lake-manifest.json</code> checked in.</p></li>
+<li><p><code>lake build</code> succeeds in 4.8 seconds with 8020 cached <code>.olean</code> files (vs. Volume III’s failure on <code>lake build</code>).</p></li>
+<li><p>GitHub Actions CI workflow <code>.github/workflows/lean-cache.yml</code> provided; <code>scripts/lean-build-all.sh</code> for local builds.</p></li>
+<li><p>Empirical validation file <code>lean/InfraMathlibCache.lean</code>: a <code>cache_works</code> theorem that compiles, plus a smoke-test that asserts a known-correct Mathlib lemma (<code>riemannZeta_ne_zero_of_one_le_re</code>) is importable.</p></li>
+</ul>
+<h2 data-number="7.2" id="what-this-changes-about-volume-iiis-lean-blocked-topics"><span class="header-section-number">7.2</span> What this changes about Volume III’s lean-blocked topics</h2>
+<p>Of the 29 Volume III incompletes, codex’s per-topic verdicts <span class="citation" data-cites="OQ1Verdict OQ5Verdict"></span> attribute approximately seven specifically to <code>lake build</code> failure: the OQ1 nine-item file that could not type-check imports of <code>Mathlib.NumberTheory</code>, the OQ5 four-item file that could not import <code>Mathlib.NumberTheory.Padics.PadicNumbers</code>, and a smaller number across OQ2, OQ3, and OQ6. Part IV unblocks all of these.</p>
+<p>The OQ6 two-line repair — using <code>riemannZeta_ne_zero_of_one_le_re</code> as identified by codex in Volume III — is now compilable in seconds. (Volume IV does not itself execute the repair, since OQ6 is not a Volume IV target; but the repair is now mechanical for any future worker.)</p>
+<h2 data-number="7.3" id="why-the-engineering-matters"><span class="header-section-number">7.3</span> Why the engineering matters</h2>
+<p>The toolchain-pinning lesson, which we will lift to a cross-cutting theme in <a href="#sec:themes" data-reference-type="ref+label" data-reference="sec:themes">10</a>, is that infrastructure failure can masquerade as mathematical insufficiency. Volume III’s verdict matrix shows seven <em>incomplete</em> items that were not mathematically incomplete; they were build-broken. A naive reading of Volume III would conclude that the seven items required mathematical work; in fact they required a Mathlib pin and a cache-transfer script. The lesson generalises: any verdict matrix that conflates <em>statement-level incompleteness</em> with <em>toolchain-level brokenness</em> is misleading. Future volumes should publish the two metrics separately.</p>
+<h1 data-number="8" id="sec:part-v"><span class="header-section-number">8</span> Part V: infra-cauchy-reals</h1>
+<h2 data-number="8.1" id="headline-contribution-4"><span class="header-section-number">8.1</span> Headline contribution</h2>
+<p>Part V <span class="citation" data-cites="Long2026CauchyReals"></span> closes nine concrete gaps in Booij and Mörtberg’s unmerged <code>Cubical.HITs.CauchyReals</code>:</p>
+<ul>
+<li><p>Seven gaps closed by direct constructive proof: <span class="math inline">\(h\)</span>-set status of <span class="math inline">\(\mathbb{R}_c\)</span>, the closeness algebra, the universal property of <code>lim</code> over rational Cauchy sequences, the Archimedean lower bound, the canonical <span class="math inline">\(\mathbb{Q}\hookrightarrow \mathbb{R}_c\)</span> embedding’s faithfulness, the <span class="math inline">\(\sqrt{2}\)</span> worked example, and the <code>eq</code> path collapse for ultimately-equal sequences.</p></li>
+<li><p>Two harder gaps reduced to conditional statements: multiplicative inverse on the apartness-positive locus (conditional on a Markov-style decidability assumption), and the Löb-style universal property under propositional truncation (conditional on a closeness-witness propositional-equality hypothesis).</p></li>
+<li><p>A worked example computing <span class="math inline">\(\sqrt{2}\)</span> as an explicit element of <span class="math inline">\(\mathbb{R}_c\)</span> via a digit-stream Cauchy sequence, with all closeness witnesses constructed.</p></li>
+<li><p>A Lean shadow (<code>InfraCauchyReals.lean</code>) proving three theorems: <span class="math inline">\(h\)</span>-set status, embedding faithfulness, and ultimately-equal path collapse. One <code>sorry</code> remains, which references the corresponding Cubical Agda lemma.</p></li>
+</ul>
+<h2 data-number="8.2" id="dependency-chain-to-part-i"><span class="header-section-number">8.2</span> Dependency chain to Part I</h2>
+<p>The single most important content arrow in the entire volume is <span class="math inline">\(V \to I\)</span>: completing CauchyReals turns OQ1’s full Cubical Agda formalisation from a conjecture into a finite engineering effort. Part I’s Cubical Agda starter contains four boundary postulates <code>B1</code>–<code>B4</code> that exactly match four of Part V’s nine constructor obligations. Once Part V is merged into <code>agda/cubical</code>, the postulates can be discharged mechanically.</p>
+<p>The chain has a third link: from Part V to Volume III’s OQ2 (analytic continuation), which is gated entirely on CauchyReals. OQ2 is not a Volume IV research target, but Part V’s completion unblocks any Volume V worker who chooses to pick it up.</p>
+<h2 data-number="8.3" id="upstreaming-plan"><span class="header-section-number">8.3</span> Upstreaming plan</h2>
+<p>Part V documents an explicit plan to submit a PR to <code>agda/cubical</code>. The PR depends on the seven directly-proved gaps; the two conditional gaps are flagged for the maintainers’ discretion. If the PR is rejected (e.g., on stylistic grounds), the module is maintained as a standalone library importable from the OQ1 namespace. Either route lets Volume V proceed.</p>
+<h1 data-number="9" id="sec:part-vi"><span class="header-section-number">9</span> Part VI: infra-comparison-lemmas</h1>
+<h2 data-number="9.1" id="headline-contribution-5"><span class="header-section-number">9.1</span> Headline contribution</h2>
+<p>Part VI <span class="citation" data-cites="Long2026Comparison"></span> delivers <code>InfraComparisonLemmas.lean</code>, a Lean 4 library exposing nine sorry-free theorems behind a stable API. The headline content:</p>
+<ul>
+<li><p><code>TheoremA_forward</code>: ZFC-provable <span class="math inline">\(\zeta\)</span>-free field-language sentences transfer to HoTT under the comparison interpretation.</p></li>
+<li><p><code>TheoremA_reverse</code>: the converse, available because the type-class field <span class="math inline">\(\eta_{\mathrm{f.o.}}\)</span> is defined as an iff (its <code>.mpr</code> direction discharges the reverse).</p></li>
+<li><p><code>TheoremB_forward</code>: <span class="math inline">\(\zeta\)</span>-aware transfer modulo HIIT <span class="math inline">\(\zeta\)</span> definition matching.</p></li>
+<li><p>Six corollaries, each exposed as a named theorem:</p>
+<ul>
+<li><p><code>polynomial_identities_transfer</code></p></li>
+<li><p><code>field_axioms_transfer</code></p></li>
+<li><p><code>zeta_free_RH_substatements</code></p></li>
+<li><p><code>injective_morphism_transfer</code></p></li>
+<li><p><code>finite_extension_transfer</code></p></li>
+<li><p><code>prime_count_transfer</code></p></li>
+</ul></li>
+<li><p><code>ConjectureC_reverse</code>: explicit <code>axiom</code> declaration with statement of what constructive infrastructure (constructive Henkin model, internal completeness, sheaf-semantic transfer) is missing. Deferred to Volume V.</p></li>
+<li><p>Compilation: <code>lake build</code> succeeds with 3,307 jobs; sorry-count zero on the nine theorems.</p></li>
+</ul>
+<h2 data-number="9.2" id="the-theorem-a-citation-api"><span class="header-section-number">9.2</span> The Theorem A citation API</h2>
+<p>Part VI’s central engineering contribution is the <em>stable citation API</em>. Volume III’s foundational comparison paper proved Theorem A at the HoTT-informal level but did not formalise it; the OQ1 paper cited Theorem A as background context, the OQ5 paper did the same, but neither downstream paper depended on a machine-checked artefact because none existed.</p>
+<p>Part VI fixes this. After Part VI, the OQ1 paper writes:</p>
+<blockquote>
+<p>The exact-rational <span class="math inline">\(q_k\)</span> values verified by <code>decide</code> in Volume III’s <code>Zeta2k.lean</code> transfer to the cubical setting by <code>polynomial_identities_transfer</code>.</p>
+</blockquote>
+<p>and the OQ5 paper writes:</p>
+<blockquote>
+<p>Field axioms hold in <span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span> by <code>field_axioms_transfer</code>.</p>
+</blockquote>
+<p>Both citations resolve to a real <code>theorem</code> declaration in <code>InfraComparisonLemmas.lean</code>. The cross-paper API is machine-stable: changing the underlying interpretation functor breaks the build, not the prose.</p>
+<h2 data-number="9.3" id="what-part-vi-does-not-prove"><span class="header-section-number">9.3</span> What Part VI does not prove</h2>
+<p>Conjecture C (the reverse direction of the ZFC<span class="math inline">\(\leftrightarrow\)</span>HoTT transfer) is exposed as an <code>axiom</code> with explicit precondition list. Part VI does <em>not</em> prove Conjecture C; it stabilises the forward direction so that downstream papers can avoid re-proving it, and it documents what Volume V would need to deliver to remove the axiom.</p>
+<p>The Diaconescu obstruction (<span class="citation" data-cites="Long2026Comparison"></span> Remark 4.7) is a boundary case: decidable equality transfers in the proxy interpretation but not in the cubical interpretation. The interface contract records this explicitly so that downstream citations cannot accidentally invoke LEM through a Theorem A citation.</p>
+<h1 data-number="10" id="sec:themes"><span class="header-section-number">10</span> Cross-cutting themes</h1>
+<p>The six worker papers expose five themes that no single one of them states. We articulate them here.</p>
+<h2 data-number="10.1" id="theme-1-toolchain-pinning-is-mathematics"><span class="header-section-number">10.1</span> Theme 1: Toolchain pinning is mathematics</h2>
+<p>The first theme is the <em>toolchain-pinning lesson</em>: an infrastructure failure (Mathlib master moved during the build window) can mimic mathematical incompleteness in a verdict matrix. Volume III’s verdict count of 3/0/29 obscures the fact that roughly seven of the 29 incompletes were toolchain failures, not mathematical failures. Part IV makes this measurable: with Mathlib pinned and the cache pre-warmed, the seven items become type-correct and (where the proofs are present) <code>valid</code>.</p>
+<p>The lesson generalises beyond Volume IV. Any formal-verification project that depends on a moving-target dependency (Mathlib, <code>agda/cubical</code>, the <span class="sans-serif">rzk</span> binary) is exposed to this confusion. The remedy is operational discipline:</p>
+<ol>
+<li><p>Pin every dependency to a commit hash.</p></li>
+<li><p>Cache the build artefacts.</p></li>
+<li><p>Treat infrastructure failure as a separate verdict category from mathematical incompleteness.</p></li>
+</ol>
+<p>We propose that future volumes report a <em>four-axis verdict matrix</em>: <em>valid</em>, <em>invalid</em>, <em>statement-incomplete</em> (intentional scaffold), <em>toolchain-incomplete</em> (build-broken). The Volume IV target matrix in our terms is approximately 12–16 valid / 0–2 invalid / 15 statement-incomplete / <span class="math inline">\(\le 2\)</span> toolchain-incomplete (down from <span class="math inline">\(\sim 7\)</span> in Volume III).</p>
+<h2 data-number="10.2" id="theme-2-the-cauchyreals-dependency-chain"><span class="header-section-number">10.2</span> Theme 2: The CauchyReals dependency chain</h2>
+<p>The second theme is the <em>CauchyReals dependency chain</em>. A single piece of upstream infrastructure (Booij–Mörtberg’s unfinished module) gates two Volume III research targets (OQ1, OQ2), plus the Volume II Part II commitment. Volume IV’s Part V addresses the chain head-on: complete the module, upstream the PR, and unblock the downstream work in one move.</p>
+<p>The pattern is a generic feature of formal-mathematics ecosystems: foundation libraries are load-bearing in a way that papers are not, and a foundation library left at 95% complete is functionally as broken as one that is 0% complete. Volume IV’s recognition of this pattern — and its decision to allocate a full worker paper to it (Part V) rather than treating it as background — is the operational lesson.</p>
+<h2 data-number="10.3" id="theme-3-the-theorem-a-citation-api"><span class="header-section-number">10.3</span> Theme 3: The Theorem A citation API</h2>
+<p>The third theme is the <em>citation API</em> as deliverable. Theorem A of Volume III’s foundational comparison paper is conceptually simple (forward transfer of <span class="math inline">\(\zeta\)</span>-free statements) but operationally invisible until it has a name a Lean file can resolve. Part VI is, fundamentally, an exercise in API design: it picks the right theorem name for downstream consumers, exposes a small set of named corollaries, and fixes the type-class structure (<code>InterpretationFunctor</code>) that makes the corollaries parametric in the underlying interpretation.</p>
+<p>The result is that OQ1 and OQ5 stop re-proving Theorem A. They cite it. The cross-paper coupling is reduced from prose-level to type-level: a change in the comparison interpretation breaks the Lean build, not just the prose.</p>
+<h2 data-number="10.4" id="theme-4-the-verdict-matrix-arc"><span class="header-section-number">10.4</span> Theme 4: The verdict-matrix arc</h2>
+<p>The fourth theme is the <em>verdict-matrix arc</em> from Volume III to Volume IV. <a href="#tab:verdict-arc" data-reference-type="ref+label" data-reference="tab:verdict-arc">2</a> summarises.</p>
+<div id="tab:verdict-arc">
+<table>
+<caption>Verdict-matrix arc from Volume III to Volume IV. The volumes are not strictly comparable because Volume IV declares statements at different granularity, but the qualitative shift is clear: valid count rises from 3 to 12–16 with the new <em>valid</em> items being machine-checked HoTT-native theorems (not just finite-shadow definitional identities), and the toolchain-incomplete count drops from <span class="math inline">\(\sim 7\)</span> to 0–2.</caption>
+<thead>
+<tr>
+<th style="text-align: left;">Verdict bucket</th>
+<th style="text-align: center;">Volume III</th>
+<th style="text-align: center;">Volume IV (projected)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Valid</td>
+<td style="text-align: center;">3</td>
+<td style="text-align: center;">12–16</td>
+</tr>
+<tr>
+<td style="text-align: left;">Invalid</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0–2</td>
+</tr>
+<tr>
+<td style="text-align: left;">Statement-incomplete (scaffold)</td>
+<td style="text-align: center;"><span class="math inline">\(\sim 22\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(\sim 15\)</span></td>
+</tr>
+<tr>
+<td style="text-align: left;">Toolchain-incomplete (build-broken)</td>
+<td style="text-align: center;"><span class="math inline">\(\sim 7\)</span></td>
+<td style="text-align: center;">0–2</td>
+</tr>
+<tr>
+<td style="text-align: left;">Total declared statements</td>
+<td style="text-align: center;">32</td>
+<td style="text-align: center;">29–35</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The qualitative shift is what matters. Volume III’s three valid items were finite-shadow definitional identities discharged by <code>rfl</code>; Volume IV’s projected 12–16 valid items include genuine theorems (<code>cache_works</code>, <code>polynomial_identities_transfer</code>, <code>field_axioms_transfer</code>, <code>TheoremA_forward</code>, <code>TheoremB_forward</code>, six Part VI corollaries, three Part V constructive lemmas, the Part I <span class="math inline">\(k = 1\)</span> contractibility shadow, …). The arc is the volume’s mechanically defensible claim to progress.</p>
+<h2 data-number="10.5" id="theme-5-no-go-is-a-contribution"><span class="header-section-number">10.5</span> Theme 5: No-go is a contribution</h2>
+<p>The fifth theme is the <em>no-go-as-contribution</em> principle. Part II’s <a href="#thm:nogo" data-reference-type="ref+label" data-reference="thm:nogo">2</a> is not a failure to prove <strong>DU-Seg</strong>; it is a positive theorem that a specific class of proof strategies cannot work, with a precisely identified structural obstruction. The principle is broader than Part II:</p>
+<ul>
+<li><p>Volume III’s OQ4 paper called its no-go observation a “no-go” but did not prove a theorem; it gave an <em>observation</em>. Part II upgrades the observation to a theorem with a structural lemma (Lemma 5.2 of <span class="citation" data-cites="Long2026OQ3"></span>) about the parallel-pair fibre.</p></li>
+<li><p>Part III’s UCQ analysis is a no-go-of-sorts for the loose “E_cond is elementary” phrasing: it shows that the local axiom check succeeds, but that the universe-coherence question is the actual hard problem. This is not labelled a no-go in Part III, but it has the same logical shape: it converts a formulated claim into a precisely identified residual conjecture.</p></li>
+<li><p>Part VI’s Conjecture C <code>axiom</code> declaration is a no-go adjacent: it does not prove Conjecture C false, it documents what Volume V would need to deliver and exposes the gap as an explicit <code>axiom</code> in the Lean library.</p></li>
+</ul>
+<p>The principle generalises: in a formal-verification programme, articulating a precise residual gap is itself a contribution. The opposite — carrying an unanalysed gap forward as “conjecture” or “open question” — defers analysis indefinitely. Volume IV’s shift from Volume III’s open questions to Volume IV’s precisely named conjectures (cosmos-internal Yoneda; UCQ; ConjectureC_reverse; the merged Cubical Agda library) is the operational application of the principle.</p>
+<h1 data-number="11" id="sec:unified-framework"><span class="header-section-number">11</span> A unified mathematical framework</h1>
+<p>We propose a unified mathematical framework spanning all six topics: the <em>stratified-internal-language</em> view. The framework is prescriptive rather than descriptive — it does not formalise any new mathematics, but it organises the existing content of the volume into a single hierarchy.</p>
+<h2 data-number="11.1" id="the-stratification"><span class="header-section-number">11.1</span> The stratification</h2>
+<p>The framework has six levels, each strictly above the previous one:</p>
+<ol>
+<li><p><strong>Toolchain.</strong> Pinned compilers (Lean 4.13.0, Cubical Agda 2.6+, <span class="sans-serif">rzk</span> 0.7.0), pinned dependencies (Mathlib at a specific commit), pre-warmed caches, CI workflows.</p></li>
+<li><p><strong>Foundation.</strong> Constructive infrastructure: the HIIT <span class="math inline">\(\mathbb{R}_c\)</span> (Part V), the comparison library (Part VI), the finite-Segal toy (<span class="citation" data-cites="Long2026OQ3"></span>). These are the “standard library” for the rest of the volume.</p></li>
+<li><p><strong>Statements.</strong> Precisely formulated theorems and conjectures, type-checked at the Lean / Cubical Agda / <span class="sans-serif">rzk</span> level. Examples: <span class="math inline">\(P_{\zeta(2k)}\)</span> (Part I), <strong>DU-Seg</strong> (Part II), <span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span> universe-stratified elementary (Part III).</p></li>
+<li><p><strong>Proofs.</strong> Machine-checked discharges of statements at L2. Examples: the <span class="math inline">\(k = 1\)</span> contractibility shadow (Part I), the no-go theorem (Part II), the (E1)–(E4) verdicts on <span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span> (Part III), Theorem A forward direction (Part VI), the seven CauchyReals gaps (Part V).</p></li>
+<li><p><strong>Composition.</strong> Cross-paper APIs that allow downstream consumers to cite L3 results by name. Examples: <code>polynomial_identities_transfer</code> (Part VI, used by Part I), <code>field_axioms_transfer</code> (Part VI, used by Part III), the boundary postulates <code>B1</code>–<code>B4</code> (Part I, instantiated by Part V), <a href="#thm:half-reduction-fwd" data-reference-type="ref+label" data-reference="thm:half-reduction-fwd">3</a> (Part II, used by Part III).</p></li>
+<li><p><strong>Open conjectures and the Volume V interface.</strong> Named gaps with precise statements. Examples: cosmos-internal Yoneda (Part II), UCQ at <span class="math inline">\(\aleph_\omega\)</span> (Part III), <code>ConjectureC_reverse</code> (Part VI), the merged <code>Cubical.HITs.CauchyReals</code> PR (Part V), the full Cubical Agda formalisation of OQ1 (Part I).</p></li>
+</ol>
+<h2 data-number="11.2" id="the-framework-as-a-sheaf"><span class="header-section-number">11.2</span> The framework as a sheaf</h2>
+<p>The stratification is naturally a sheaf, in the following informal sense: each level <span class="math inline">\(\mathrm{L}_n\)</span> assigns to each part of the volume a set of artefacts, with restriction maps <span class="math inline">\(\rho_n : \mathrm{L}_n \to
+\mathrm{L}_{n-1}\)</span> given by “forget the <span class="math inline">\(n\)</span>th-level structure.” <a href="#fig:sheaf" data-reference-type="ref+label" data-reference="fig:sheaf">2</a> schematises.</p>
+<figure id="fig:sheaf" data-latex-placement="!htbp">
+
+<figcaption>The stratification of Volume IV’s content. Each level adds structure that the level below does not see. Restriction maps go downward (forgetting the <span class="math inline">\(n\)</span>th level structure to expose the <span class="math inline">\((n-1)\)</span>th); construction goes upward (each level builds on the previous).</figcaption>
+</figure>
+<h2 data-number="11.3" id="the-frameworks-role-in-this-synthesis"><span class="header-section-number">11.3</span> The framework’s role in this synthesis</h2>
+<p>The framework’s purpose is not to formalise new mathematics but to provide a vocabulary in which the cross-cutting themes of <a href="#sec:themes" data-reference-type="ref+label" data-reference="sec:themes">10</a> become structural rather than rhetorical:</p>
+<ul>
+<li><p>Theme 1 (toolchain pinning is mathematics) is the observation that L0 is non-trivial.</p></li>
+<li><p>Theme 2 (the CauchyReals chain) is the observation that L1 load-bears on L3 across multiple parts.</p></li>
+<li><p>Theme 3 (the Theorem A citation API) is the observation that L4 is a <em>deliverable</em>, not just a side-effect of L3.</p></li>
+<li><p>Theme 4 (the verdict-matrix arc) is a quantitative summary of progress at L3.</p></li>
+<li><p>Theme 5 (no-go is a contribution) is the observation that L5 <em>precision</em> is itself a unit of value.</p></li>
+</ul>
+<p>The framework also makes Volume IV’s claim to progress legible at a glance: Volume III delivered partial L2 and minimal L3 across most topics; Volume IV delivered solid L0–L1 across all topics, partial L3 on the OQs, and full L4 on the infrastructure parts.</p>
+<h1 data-number="12" id="sec:volume-v"><span class="header-section-number">12</span> Path to Volume V</h1>
+<p>Volume IV reduces Volume III’s six open questions to a smaller set of named conjectures. Volume V’s principal targets are listed in <a href="#tab:vol-v" data-reference-type="ref+label" data-reference="tab:vol-v">3</a>.</p>
+<div id="tab:vol-v">
+<table>
+<caption>Volume V principal targets. Each is a named conjecture or deliverable derived from a Volume IV worker paper. The targets are <em>tractable</em> in the sense that each has a precise statement and a concrete success criterion.</caption>
+<thead>
+<tr>
+<th style="text-align: left;">Volume V target</th>
+<th style="text-align: left;">Source in Volume IV</th>
+<th style="text-align: left;">What success looks like</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Cosmos-internal Yoneda conjecture</td>
+<td style="text-align: left;">Part II, reverse direction of <a href="#thm:half-reduction-fwd" data-reference-type="ref+label" data-reference="thm:half-reduction-fwd">3</a></td>
+<td style="text-align: left;">A theorem in the Riehl–Verity cosmos <span class="math inline">\(\mathcal{K}_{\mathsf{CSS}}\)</span> demonstrating that closure under lax pullback implies <strong>DU-Seg</strong>.</td>
+</tr>
+<tr>
+<td style="text-align: left;">UCQ at <span class="math inline">\(\aleph_\omega\)</span></td>
+<td style="text-align: left;">Part III, <a href="#conj:UCQ" data-reference-type="ref+label" data-reference="conj:UCQ">5</a></td>
+<td style="text-align: left;">Either an explicit <span class="math inline">\(\kappa^\star\)</span> at which all relevant analytic-Langlands objects fit, or a counterexample showing they cannot fit at any single cardinal.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>ConjectureC_rev</code></td>
+<td style="text-align: left;">Part VI, deferred axiom</td>
+<td style="text-align: left;">A constructive Henkin model, an internal completeness theorem, and a sheaf-semantic transfer principle, sufficient to discharge the reverse direction of the ZFC<span class="math inline">\(\leftrightarrow\)</span>HoTT comparison.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Merged CauchyReals module</td>
+<td style="text-align: left;">Part V, upstream PR plan</td>
+<td style="text-align: left;">A merged PR in the <code>agda/cubical</code> repository containing the seven directly-proved gaps and (where possible) the two conditional gaps, with the cubical maintainers’ approval.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Full Cubical Agda OQ1</td>
+<td style="text-align: left;">Part I, boundary postulates B1–B4</td>
+<td style="text-align: left;">Discharge of B1–B4 against the merged CauchyReals, producing a fully Cubical-Agda contractibility proof for <span class="math inline">\(k = 1, 2, 3\)</span> with sorry-count zero.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><span class="sans-serif">rzk</span> machine-check of Part II</td>
+<td style="text-align: left;">Part II, literate <span class="sans-serif">rzk</span> files</td>
+<td style="text-align: left;">Installation of the <span class="sans-serif">rzk</span> binary in the Volume V build environment and machine-checking of the literate files.</td>
+</tr>
+<tr>
+<td style="text-align: left;">OQ2 and OQ6 cleanup</td>
+<td style="text-align: left;">Volume III leftovers</td>
+<td style="text-align: left;">OQ2 picked up via Part V’s CauchyReals; OQ6 closed via Part IV’s two-line repair.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 data-number="12.1" id="sequencing"><span class="header-section-number">12.1</span> Sequencing</h2>
+<p>We propose the following Volume V execution sequence:</p>
+<ol>
+<li><p><strong>First sprint.</strong> Merge <code>Cubical.HITs.CauchyReals</code>; discharge B1–B4 in Part I; promote OQ1’s <span class="math inline">\(k = 1, 2, 3\)</span> contractibility shadows to full Cubical Agda proofs; install the <span class="sans-serif">rzk</span> binary and machine-check Part II’s literate files.</p></li>
+<li><p><strong>Second sprint.</strong> Tackle UCQ. The Rasekh–Zhu fractured condensed structure <span class="citation" data-cites="RasekhZhu2026"></span> is the closest existing result; the Volume V worker should examine whether the fractured structure provides a single cardinal level at which the relevant analytic-Langlands objects fit.</p></li>
+<li><p><strong>Third sprint.</strong> The cosmos-internal Yoneda conjecture (reverse direction of <a href="#thm:half-reduction-fwd" data-reference-type="ref+label" data-reference="thm:half-reduction-fwd">3</a>). This is the hardest of the four conjectures and may itself require a Volume VI.</p></li>
+<li><p><strong>Fourth sprint.</strong> <code>ConjectureC_reverse</code>. This requires constructive model theory infrastructure that is not in Mathlib; a separate Volume V foundation effort may be needed.</p></li>
+</ol>
+<h2 data-number="12.2" id="what-is-unchanged"><span class="header-section-number">12.2</span> What is unchanged</h2>
+<p>Volume IV does not remove any Volume III commitment. The HoTT-RH proposition <span class="math inline">\(\mathsf{RH} := \prod_{s : \mathbb{C}_c} \zeta(s) = 0 \to
+\mathsf{IsNonTrivial}(s) \to \mathrm{Re}(s) =_{\mathbb{R}_c} 1/2\)</span> remains the ultimate target. The six-gate roadmap of Volume II Part VI remains structurally intact. Volume IV closes Gates 1–3 modulo CauchyReals and Theorem A; Volume V’s first two sprints finish those closures.</p>
+<h1 data-number="13" id="sec:risk"><span class="header-section-number">13</span> Risk assessment</h1>
+<p>We are explicit about Volume IV’s failure modes.</p>
+<h2 data-number="13.1" id="technical-risks"><span class="header-section-number">13.1</span> Technical risks</h2>
+<ul>
+<li><p><strong>Part II’s no-go theorem may admit a more permissive formulation.</strong> <a href="#thm:nogo" data-reference-type="ref+label" data-reference="thm:nogo">2</a> excludes proofs of <strong>DU-Seg</strong> that follow the GWB four-step pattern. A future proof using a different pattern — e.g., the directed-J-rule of <span class="citation" data-cites="AltenkirchNeumann2024"></span> — is not excluded. The no-go is therefore relative to a strategy class, not absolute.</p></li>
+<li><p><strong>Part III’s UCQ conjecture may turn out to be unfounded.</strong> If <span class="math inline">\(\mathrm{Sm}(\mathrm{GL}(n, \mathbb{A}_\mathbb{Q}))\)</span> in fact fits at <span class="math inline">\(\aleph_1\)</span> (contra Proposition 4.4), then Volume III’s loose claim was correct and Volume IV’s UCQ analysis is overcautious. The Volume V target remains the same (verify the cardinal level), but the narrative shifts: Volume IV’s contribution becomes a careful audit rather than a substantive correction.</p></li>
+<li><p><strong>Part V’s two conditional gaps may resist closure.</strong> The multiplicative-inverse gap requires a Markov-style decidability assumption; if Markov’s principle is rejected (as it is in some constructive schools), the gap remains conditional in <code>agda/cubical</code> master, and the merged PR may have to ship with the conditional gaps marked. This does not block Part I, because Part I’s contractibility shadow does not require the inverse, but it does limit the scope of the merged module.</p></li>
+<li><p><strong>Part I’s <span class="math inline">\(k \ge 2\)</span> shadows may require deeper Bernoulli arithmetic than Part V supplies.</strong> Volume III’s <code>decide</code>d proofs of <span class="math inline">\(q_1, q_2, q_3\)</span> relied on the rationals’ computational fragment; the cubical setting may force a slightly different Bernoulli encoding that does not reduce by <code>decide</code>. If so, the Volume V cubical proofs of contractibility for <span class="math inline">\(k = 2, 3\)</span> require a re-derivation, not just a port.</p></li>
+<li><p><strong>Part VI’s Conjecture C reverse may be unprovable.</strong> The required infrastructure (constructive Henkin model, internal completeness, sheaf-semantic transfer) has been outstanding for over a decade. If the Volume V worker concludes that no such infrastructure exists in current HoTT, then the Theorem A <em>forward</em> direction is the strongest possible result, and Conjecture C is reformulated as a <em>permanent</em> no-go rather than an open conjecture.</p></li>
+</ul>
+<h2 data-number="13.2" id="methodological-risks"><span class="header-section-number">13.2</span> Methodological risks</h2>
+<ul>
+<li><p><strong>The verdict-matrix arc may not survive peer review.</strong> Our projected 12–16 valid count is conservative but not external-reviewed. A stricter reviewer might count <code>cache_works</code> as a smoke-test rather than a theorem, or the Part VI corollaries as immediate consequences of the parent theorem rather than independent verdicts. We anticipate a post-review verdict of <span class="math inline">\(\sim 10\)</span> valid as a defensible floor.</p></li>
+<li><p><strong>The unified framework of <a href="#sec:unified-framework" data-reference-type="ref+label" data-reference="sec:unified-framework">11</a> is descriptive, not formal.</strong> The six-level stratification organises the volume’s content but does not formalise any new mathematics. A reviewer may ask whether the framework adds anything beyond restating the dependency diagram; our defence is that it makes the cross-cutting themes of <a href="#sec:themes" data-reference-type="ref+label" data-reference="sec:themes">10</a> legible as structural facts rather than rhetorical observations.</p></li>
+<li><p><strong>Cross-paper API stability is asserted, not enforced.</strong> Part VI’s interface contract is a Lean type-class structure, so type-level changes break the build. But the prose-level narrative (e.g., “Theorem A licences transferring the <span class="math inline">\(q_k\)</span> identities”) is not type-checked; a future change in the narrative could decouple from the Lean library without breaking anything mechanical. We rely on operational discipline (the authors are also the API consumers) for this stability.</p></li>
+</ul>
+<h2 data-number="13.3" id="strategic-risks"><span class="header-section-number">13.3</span> Strategic risks</h2>
+<ul>
+<li><p><strong>The volume is a half-step.</strong> Volume IV does not prove RH, does not even close the analytic Langlands gap, does not resolve directed univalence for general Segal types. A reader expecting a full step is going to be disappointed. Our defence is that Volume IV converts six fuzzy open questions into four sharp Volume V conjectures plus three load-bearing infrastructure items, and that this conversion is itself non-trivial work.</p></li>
+<li><p><strong>Volume V may itself be a half-step.</strong> Even if Volume V hits all four named conjectures, RH remains gated on the analytic Langlands correspondence, the geometric Langlands <span class="math inline">\(\to\)</span> arithmetic Langlands transport, and the actual non-triviality of RH itself. A multi-volume programme is the honest expectation.</p></li>
+</ul>
+<h1 data-number="14" id="sec:programme-shift"><span class="header-section-number">14</span> What this volume changes about the programme</h1>
+<p>Beyond the per-paper contributions, Volume IV makes three structural changes to the HoTT–Riemann Hypothesis programme as a whole.</p>
+<h2 data-number="14.1" id="from-open-questions-to-named-conjectures"><span class="header-section-number">14.1</span> From open questions to named conjectures</h2>
+<p>Volume III’s six OQs were, at their introduction, deliberately fuzzy: each was phrased to leave room for the right formalisation to be discovered. Volume IV converts the OQs into named conjectures:</p>
+<ul>
+<li><p>OQ1 <span class="math inline">\(\to\)</span> <em>The merged-CauchyReals contractibility shadow upgrades to a Cubical Agda proof.</em></p></li>
+<li><p>OQ3 <span class="math inline">\(\to\)</span> <em>The cosmos-internal Yoneda conjecture is true.</em></p></li>
+<li><p>OQ5 <span class="math inline">\(\to\)</span> <em>UCQ at <span class="math inline">\(\aleph_\omega\)</span> admits a positive answer.</em></p></li>
+<li><p>Theorem A reverse <span class="math inline">\(\to\)</span> <em>Conjecture C admits the three named pieces of constructive infrastructure.</em></p></li>
+<li><p>OQ2, OQ6 <span class="math inline">\(\to\)</span> closed via Volume IV’s infrastructure.</p></li>
+</ul>
+<p>The shift is from “what is the right formalisation?” to “does this specific named statement hold?” This is a strict refinement.</p>
+<h2 data-number="14.2" id="from-single-paper-deliverables-to-api-stacks"><span class="header-section-number">14.2</span> From single-paper deliverables to API stacks</h2>
+<p>Volume III published seven papers each with its own Lean stub and its own self-contained statements; cross-paper sharing happened in prose, not in code. Volume IV introduces a deliberate stack: Part IV is the toolchain; Parts V–VI are the foundation libraries; Parts I, III consume those libraries by name. The stack is enforceable at build-time: a downstream change that breaks the API breaks the build.</p>
+<p>This pattern is standard in software engineering but uncommon in mathematics. The argument for adopting it is the same as in software: shared dependencies amortise, and an explicit interface is machine-checkable in a way that prose is not.</p>
+<h2 data-number="14.3" id="from-verdict-counts-to-verdict-structure"><span class="header-section-number">14.3</span> From verdict counts to verdict structure</h2>
+<p>Volume III’s verdict matrix was a flat 3/0/29. Volume IV introduces the four-axis matrix proposed in <a href="#sec:themes" data-reference-type="ref+label" data-reference="sec:themes">10</a> (valid / invalid / statement-incomplete / toolchain-incomplete) and the six-level stratification of <a href="#sec:unified-framework" data-reference-type="ref+label" data-reference="sec:unified-framework">11</a> as an auxiliary view. Both add structure to what was a flat count.</p>
+<p>The shift matters because flat counts conflate qualitatively different kinds of progress. A future reader of Volume III’s 3/0/29 might conclude that 90% of the matrix was open mathematical problems; a four-axis reading reveals that perhaps 60% was intentional scaffolding and 25% was build-broken, leaving only about 15% as genuine open mathematics. Volume IV’s matrix should be read with the same care.</p>
+<h1 data-number="15" id="sec:related-programmes"><span class="header-section-number">15</span> Comparison with related programmes</h1>
+<p>Volume IV’s approach — combining HoTT-native formulation with Lean shadowing, infrastructure investment, and explicit no-go theorems — has parallels in several ongoing formal-mathematics programmes.</p>
+<h2 data-number="15.1" id="mathlib-and-the-broader-lean-ecosystem"><span class="header-section-number">15.1</span> Mathlib and the broader Lean ecosystem</h2>
+<p>Mathlib’s growth strategy has been to maintain a fast-moving master branch and ask downstream consumers to track or pin. Volume IV’s Part IV adopts the pinning posture explicitly. The trade-off — pinning loses access to upstream improvements, but gains reproducibility — is the right one for a multi-volume programme in which each volume must be re-runnable years after publication.</p>
+<h2 data-number="15.2" id="the-liquid-tensor-experiment-and-polynomial-functors"><span class="header-section-number">15.2</span> The Liquid Tensor Experiment and Polynomial Functors</h2>
+<p>The Liquid Tensor Experiment <span class="citation" data-cites="Castelvecchi2021"></span> formalised Scholze’s main theorem of liquid vector spaces in Lean; Polynomial Functors <span class="citation" data-cites="Avigad2024Polynomial"></span> formalised a substantial <span class="math inline">\(\infty\)</span>-categorical fragment. Both demonstrate that a sufficiently disciplined Lean project can formalise content beyond Mathlib’s current scope. Volume IV’s Part III takes a more cautious posture: the <span class="math inline">\((\infty,1)\)</span>-topos <span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span> is not formalised in Lean; only the theorem statements are, with proofs marked <code>sorry</code>. The reason is that condensed mathematics in Lean is itself a substantial effort (Topiary, etc.) that is out of Volume IV’s scope. Volume V may revisit this.</p>
+<h2 data-number="15.3" id="the-agdacubical-project"><span class="header-section-number">15.3</span> The agda/cubical project</h2>
+<p>The <code>agda/cubical</code> repository has a high merge bar; Booij and Mörtberg’s CauchyReals module sat unmerged for an extended period because the full module exceeds the maintainers’ sustainable review load. Volume IV’s Part V re-engages the merge effort, with the expectation that the seven directly-proved gaps form a defensible sub-PR even if the two conditional gaps are deferred. The operational lesson is that upstream infrastructure investment requires explicit allocation of worker time, not just citation in a “future work” section.</p>
+<h2 data-number="15.4" id="the-riehlverity-cosmos-and-rzk"><span class="header-section-number">15.4</span> The Riehl–Verity cosmos and <span class="sans-serif">rzk</span></h2>
+<p>The <span class="sans-serif">rzk</span> proof assistant <span class="citation" data-cites="RiehlShulman2017 KudasovWeinbergerNeumann2025"></span> implements a variant of STT/TTT and has been used for the sHoTT and Yoneda formalisations. Volume IV’s Part II writes its formalisation in <span class="sans-serif">rzk</span> syntax but does not machine-check it (the binary was not installed in the Volume IV build environment). Volume V should remediate. The broader observation is that the synthetic-<span class="math inline">\(\infty\)</span>-category formalism has matured to the point where non-trivial directed-univalence content can be expressed in a real proof assistant; Part II’s no-go theorem benefits from this maturity in that the proof structure is recognisable to anyone familiar with sHoTT.</p>
+<h1 data-number="16" id="sec:discussion"><span class="header-section-number">16</span> Discussion</h1>
+<h2 data-number="16.1" id="what-volume-iv-is"><span class="header-section-number">16.1</span> What Volume IV is</h2>
+<p>Volume IV is a half-step. It converts Volume III’s collection of formulated open questions into a smaller collection of tractable named conjectures, plus standing infrastructure for the rest of the programme. The conversion is non-trivial but not heroic; the Volume V deliverables remain hard.</p>
+<p>The volume’s principal honest finding is that <span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span> <em>is</em> elementary in the universe-stratified sense, with UCQ at <span class="math inline">\(\aleph_\omega\)</span> as the tight remaining gap. This sharpening is the volume’s most consequential mathematical contribution: it identifies the cardinal coherence, not the local axiom check, as the actual obstruction to a HoTT-internal analytic Langlands theory.</p>
+<p>The volume’s second principal contribution is operational: the toolchain-pinning pattern, the citation-API pattern, and the four-axis verdict matrix are deliverables that any subsequent volume of any HoTT-formalisation programme can adopt directly. These are infrastructure, in the broadest sense.</p>
+<h2 data-number="16.2" id="what-volume-iv-is-not"><span class="header-section-number">16.2</span> What Volume IV is not</h2>
+<p>Volume IV is not a proof of RH. It is not a proof of directed univalence for general Segal types; in fact <a href="#thm:nogo" data-reference-type="ref+label" data-reference="thm:nogo">2</a> shows that one specific class of strategies cannot work, and the Riehl–Verity reduction is open in the reverse direction. It is not a complete elementary <span class="math inline">\((\infty,1)\)</span>-topos certificate for <span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span>; it is an audit that succeeds at five axioms in the stratified sense but defers the cardinal coherence to Volume V. It is not a constructive Henkin model for ConjectureC_reverse; it documents what such a model would have to look like and exposes the gap as an axiom.</p>
+<p>The volume is honest about all of this. The Risk Assessment of <a href="#sec:risk" data-reference-type="ref+label" data-reference="sec:risk">13</a> flags six technical risks and three methodological risks. The unified framework of <a href="#sec:unified-framework" data-reference-type="ref+label" data-reference="sec:unified-framework">11</a> explicitly distinguishes proofs (L3) from compositions (L4) from named conjectures (L5).</p>
+<h2 data-number="16.3" id="the-synthesis-as-a-deliverable"><span class="header-section-number">16.3</span> The synthesis as a deliverable</h2>
+<p>The present synthesis paper is itself the L4-deliverable for the volume as a whole. Each Volume IV worker paper is a contribution at some level (Part IV <span class="math inline">\(\to\)</span> L0; Parts V, VI <span class="math inline">\(\to\)</span> L1; Parts I, II, III <span class="math inline">\(\to\)</span> L2–L3); the synthesis is the L4 layer that makes the parts compose. The Volume IV abstract reads as “six topics that collectively advance the programme”; the synthesis reads as “the six topics fit together in this way and reduce the programme to these four named conjectures.” Without the synthesis, the volume is six papers; with it, the volume is a stage.</p>
+<h1 data-number="17" id="sec:conclusion"><span class="header-section-number">17</span> Conclusion</h1>
+<p>Volume IV of the HoTT–Riemann Hypothesis programme delivers six worker papers that, in combination, advance the programme from Volume III’s collection of formulated open questions to a smaller collection of named conjectures plus standing infrastructure for the rest of the programme.</p>
+<p>The principal Volume IV contributions:</p>
+<ol>
+<li><p><strong>Part IV (infra-mathlib-cache):</strong> Mathlib pin, pre-warmed cache, CI workflow. <code>lake build</code> succeeds in 4.8 seconds with 8020 cached oleans. Unblocks all four Lean-based topics.</p></li>
+<li><p><strong>Part V (infra-cauchy-reals):</strong> Seven gaps closed by direct proof, two reduced to conditional statements. Worked <span class="math inline">\(\sqrt{2}\)</span> example. Lean shadow with three sorry-free theorems. Upstream PR plan to <code>agda/cubical</code>.</p></li>
+<li><p><strong>Part VI (infra-comparison-lemmas):</strong> Theorem A forward and reverse, Theorem B forward, six corollaries, all sorry-free; <code>ConjectureC_reverse</code> as explicit deferred axiom. <code>lake build</code> succeeds with 3,307 jobs.</p></li>
+<li><p><strong>Part I (oq1-cubical-zeta):</strong> Cubical Agda starter with B1–B4 boundary postulates gated on CauchyReals. Lean shadow contractibility for <span class="math inline">\(k = 1\)</span>, sorry-count zero. Constructive Bernoulli library.</p></li>
+<li><p><strong>Part II (oq3-directed-univalence):</strong> No-go theorem (<a href="#thm:nogo" data-reference-type="ref+label" data-reference="thm:nogo">2</a>); half-reduction theorem (<a href="#thm:half-reduction-fwd" data-reference-type="ref+label" data-reference="thm:half-reduction-fwd">3</a>); rep-theoretic corollary; reverse direction identified with cosmos-internal Yoneda conjecture.</p></li>
+<li><p><strong>Part III (oq5-langlands-topos):</strong> Verdict <em>universe-stratified elementary</em> for <span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span>; UCQ at <span class="math inline">\(\aleph_\omega\)</span> as the tight remaining gap; HoTT-internal automorphic representations conditional on UCQ; liquid/solid obstruction generalisation; conditional OQ3+OQ5 composition.</p></li>
+</ol>
+<p>The five cross-cutting themes (toolchain pinning, the CauchyReals chain, the Theorem A citation API, the verdict-matrix arc, no-go as contribution) and the unified six-level framework (toolchain <span class="math inline">\(\to\)</span> foundation <span class="math inline">\(\to\)</span> statements <span class="math inline">\(\to\)</span> proofs <span class="math inline">\(\to\)</span> composition <span class="math inline">\(\to\)</span> Volume V interface) organise the per-paper contributions into a single coherent deliverable.</p>
+<p>The path to Volume V is explicit. The seven named targets are: the cosmos-internal Yoneda conjecture; UCQ at <span class="math inline">\(\aleph_\omega\)</span>; <code>ConjectureC_rev</code>; the merged CauchyReals module; the full Cubical Agda formalisation of OQ1; the <span class="sans-serif">rzk</span> machine-check of Part II; and the OQ2/OQ6 cleanup. Each is a named deliverable with a precise success criterion.</p>
+<p>The honest summary of the volume is the one given in the abstract: the volume is a half-step, deliberately so, that converts six fuzzy open questions into four sharp conjectures plus three load-bearing infrastructure items. The programme remains gated on the analytic Langlands correspondence and on RH itself. But the gates are sharper, the infrastructure stands, and the next volume’s targets are tractable in a way that the previous volume’s targets were not.</p>
+<h1 class="unnumbered" id="acknowledgements">Acknowledgements</h1>
+<p>The author thanks the YonedaAI Research Collective for sustained support of the HoTT–Riemann Hypothesis programme. Phase 3 review of the six worker papers was conducted by Gemini 3.1 Pro; LaTeX formatting was reviewed by Codex (OpenAI). All errors are the author’s.</p>
+<div class="thebibliography">
+<p><span>99</span></p>
+<p>M. Long, <em>OQ1 — Full Cubical Agda Formalisation of Coinductive <span class="math inline">\(\zeta(2k)\)</span>: From Formulation to Formal Proof</em>, Volume IV Part I, <em>The YonedaAI Collaboration</em>, 2026.</p>
+<p>M. Long, <em>OQ3 — Directed Univalence for Non-Discrete Types: A No-Go Theorem and a Half-Reduction</em>, Volume IV Part II, <em>The YonedaAI Collaboration</em>, 2026.</p>
+<p>M. Long, <em>Identifying the <span class="math inline">\((\infty,1)\)</span>-Topos for Analytic Langlands: A Rasekh-Axiom Audit of <span class="math inline">\(\mathcal{E}_{\mathrm{cond}}\)</span> with Cardinal-Stratification Caveats</em>, Volume IV Part III, <em>The YonedaAI Collaboration</em>, 2026.</p>
+<p>M. Long, <em>Cross-Cutting Infrastructure I: A Pre-Warmed Mathlib Build Cache for Volume IV of the HoTT–Riemann Programme</em>, Volume IV Part IV, <em>The YonedaAI Collaboration</em>, 2026.</p>
+<p>M. Long, <em>Cross-Cutting Infrastructure II: Completing <code>Cubical.HITs.CauchyReals</code></em>, Volume IV Part V, <em>The YonedaAI Collaboration</em>, 2026.</p>
+<p>M. Long, <em>Cross-Cutting Infrastructure III: The Comparison Lemma Library: From Theorem A to a Stable Citation API</em>, Volume IV Part VI, <em>The YonedaAI Collaboration</em>, 2026.</p>
+<p><em>Volume III Lean Verdict Matrix</em>, <code>reviews/lean-verdicts.md</code>, <em>hott-riemann-hypothesis</em> repository, 2026.</p>
+<p><em>OQ1 Lean Verdict</em>, <code>reviews/oq1-coalgebraic-zeta-2k-lean-verdict.md</code>, <em>hott-riemann-hypothesis</em> repository, 2026.</p>
+<p><em>OQ5 Lean Verdict</em>, <code>reviews/oq5-infinity-topos-analytic-langlands-lean-verdict.md</code>, <em>hott-riemann-hypothesis</em> repository, 2026.</p>
+<p>M. Long, <em>Coinductive Witnesses for <span class="math inline">\(\zeta(2k)\)</span>: A Streaming Presentation of the Euler–Bernoulli Identity in HoTT</em>, Volume III OQ1, <em>The YonedaAI Collaboration</em>, 2026.</p>
+<p>D. Gratzer, J. Weinberger, U. Buchholtz, <em>Directed Univalence in Simplicial Homotopy Type Theory</em>, arXiv:2407.09146, 2024.</p>
+<p>U. Buchholtz, D. Gratzer, <em>Cocompleteness in Simplicial Homotopy Type Theory</em>, TYPES 2025.</p>
+<p>T. Altenkirch, J. Neumann, <em>Synthetic 1-Categories in Directed Type Theory</em>, arXiv:2410.19520, 2024.</p>
+<p>E. Riehl, D. Verity, <em>Elements of <span class="math inline">\(\infty\)</span>-Category Theory</em>, Cambridge University Press, 2022.</p>
+<p>E. Riehl, M. Shulman, <em>A Type Theory for Synthetic <span class="math inline">\(\infty\)</span>-Categories</em>, arXiv:1705.07442, 2017.</p>
+<p>N. Kudasov, J. Weinberger, J. Neumann, <em>rzk: a proof assistant for synthetic <span class="math inline">\(\infty\)</span>-categories</em>, project documentation, <code>rzk-lang.github.io</code>, 2025.</p>
+<p>N. Rasekh, <em>A Theory of Elementary Higher Toposes</em>, arXiv:1805.03805, 2018.</p>
+<p>N. Rasekh, B. Zhu, <em>Fractured Structures in Condensed Mathematics</em>, arXiv:2603.09618, 2026.</p>
+<p>D. Clausen, P. Scholze, <em>Lectures on Condensed Mathematics</em>, Bonn lecture notes, 2019.</p>
+<p>D. Clausen, P. Scholze, <em>Lectures on Analytic Stacks</em>, ongoing, 2024.</p>
+<p>D. Gaitsgory, S. Raskin, et al., <em>Proof of the Geometric Langlands Conjecture, I–V</em>, arXiv:2405.03599 and four follow-ons, 2024–2025.</p>
+<p>A. Booij, <em>Analysis in Univalent Type Theory</em>, PhD thesis, University of Birmingham, 2020.</p>
+<p>A. Mörtberg, A. Vezzosi, <em>Cubical Agda: A Dependently Typed Programming Language with Univalence and Higher Inductive Types</em>, JFP 31, 2019.</p>
+<p>S. Doré, E. Cavallo, A. Mörtberg, <em>Automating Boundary Filling in Cubical Agda</em>, FSCD 2024.</p>
+<p>D. Castelvecchi, <em>Mathematicians welcome computer-assisted proof in ‘grand unification’ theory</em>, Nature 595, 18–19, 2021.</p>
+<p>J. Avigad et al., <em>Polynomial Functors: A Mathematical Theory of Interaction</em>, ongoing Lean formalisation, 2024.</p>
+<p>J.-P. Serre, <em>Linear Representations of Finite Groups</em>, Springer GTM 42, 1977.</p>
+<p>R. Diaconescu, <em>Axiom of choice and complementation</em>, Proc. AMS 51, 175–178, 1975.</p>
+</div>

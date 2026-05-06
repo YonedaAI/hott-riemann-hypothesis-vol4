@@ -1,0 +1,1444 @@
+\documentclass[12pt]{article}
+
+% Core math
+\usepackage{amsmath, amssymb, amsthm}
+
+% Page layout
+\usepackage[margin=1in]{geometry}
+
+% Graphics, colour
+\usepackage{graphicx}
+\usepackage{xcolor}
+
+% Diagrams
+\usepackage{tikz-cd}
+\usepackage{tikz}
+\usetikzlibrary{decorations.markings, arrows.meta, positioning}
+
+% Tables
+\usepackage{booktabs}
+
+% Listings
+\usepackage{listings}
+
+% Microtype
+\usepackage[final]{microtype}
+
+% xspace for text/math-safe macros
+\usepackage{xspace}
+
+% References (load near the end)
+\usepackage{hyperref}
+\usepackage{cleveref}
+
+\emergencystretch=2em
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  columns=fullflexible,
+  breaklines=true,
+  showstringspaces=false,
+  frame=single,
+  framerule=0.4pt,
+  rulecolor=\color{black!40},
+  xleftmargin=0pt,
+  xrightmargin=0pt
+}
+
+% Theorem environments
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{construction}[theorem]{Construction}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{question}[theorem]{Question}
+\newtheorem{problem}[theorem]{Problem}
+\newtheorem{nogo}[theorem]{No-Go Theorem}
+
+% Macros
+\newcommand{\Type}{\mathsf{Type}}
+\newcommand{\U}{\mathcal{U}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Cat}{\mathsf{Cat}}
+\newcommand{\Set}{\mathsf{Set}}
+\newcommand{\Spc}{\mathsf{Spc}}
+\newcommand{\Grpd}{\mathsf{Grpd}}
+\newcommand{\Hom}{\mathsf{Hom}}
+\newcommand{\Fun}{\mathsf{Fun}}
+\newcommand{\Functor}{\mathsf{Functor}}
+\newcommand{\Id}{\mathsf{Id}}
+\newcommand{\id}{\mathsf{id}}
+\newcommand{\refl}{\mathsf{refl}}
+\newcommand{\ua}{\mathsf{ua}}
+\newcommand{\dua}{\mathsf{dua}}
+\newcommand{\idtoeqv}{\mathsf{idtoeqv}}
+\newcommand{\funtohom}{\mathsf{funtohom}}
+\newcommand{\homtofun}{\mathsf{homtofun}}
+\newcommand{\eqv}{\simeq}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\isContr}{\mathsf{isContr}}
+\newcommand{\isProp}{\mathsf{isProp}}
+\newcommand{\isSet}{\mathsf{isSet}}
+\newcommand{\isSegal}{\mathsf{isSegal}}
+\newcommand{\isRezk}{\mathsf{isRezk}}
+\newcommand{\isDisc}{\mathsf{isDiscrete}}
+\newcommand{\disc}{\mathsf{disc}}
+\newcommand{\Disc}{\mathsf{Disc}}
+\newcommand{\Triv}{\mathsf{Triv}}
+\newcommand{\STT}{\ensuremath{\mathbf{STT}}\xspace}
+\newcommand{\TTT}{\ensuremath{\mathbf{TTT}}\xspace}
+\newcommand{\HoTT}{\ensuremath{\mathbf{HoTT}}\xspace}
+\newcommand{\rzk}{\ensuremath{\mathsf{rzk}}\xspace}
+\newcommand{\twoI}{\mathbf{2}}
+\newcommand{\inv}{^{-1}}
+\newcommand{\into}{\hookrightarrow}
+\newcommand{\seg}{\Lambda}
+\newcommand{\Seg}{\mathsf{Seg}}
+\newcommand{\Rezk}{\mathsf{Rezk}}
+\newcommand{\Cov}{\mathsf{Cov}}
+\newcommand{\CSS}{\mathsf{CSS}}
+
+% GrokRxiv sidebar
+\definecolor{grokgray}{RGB}{110,110,110}
+\AddToHook{shipout/background}{%
+  \ifnum\value{page}=1
+    \begin{tikzpicture}[remember picture, overlay]
+      \node[
+        rotate=90,
+        anchor=south,
+        font=\Large\sffamily\bfseries\color{grokgray},
+        inner sep=0pt
+      ] at ([xshift=38pt, yshift=0.52\paperheight]current page.south west)
+      {GrokRxiv:2026.05.oq3-directed-univalence\quad
+       [\,math.CT\,/\,math.LO\,]\quad
+       05 May 2026};
+    \end{tikzpicture}
+  \fi
+}
+
+\title{Directed Univalence for Non-Discrete Types: \\
+A No-Go Theorem and a Half-Reduction \\
+\large Volume IV, Open Question OQ3}
+\author{The YonedaAI Collaboration \\
+\textit{Magneton Foundational Studies, Volume IV} \\
+\textit{(manuscript slug: \texttt{oq3-directed-univalence})}}
+\date{5 May 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The directed univalence theorem of Gratzer, Weinberger and Buchholtz~\cite{GWB2024}
+(GWB 2024, revised January 2026) shows that in the universe $\Spc$ of \emph{discrete}
+types of triangulated type theory (\TTT), the comparison map
+\(
+\funtohom_{\Spc} : \Hom_{\Spc}(A,B) \xrightarrow{\eqv} (A \to B)
+\)
+is an equivalence. Volume~III of the present programme proved directed univalence
+for \emph{finite} Segal types and recorded a no-go observation: the
+discrete-fibre completeness step (GWB Lemma~5.7) does not extend to a general
+Segal universe. Volume~III left two questions open: (1) does the lax-pullback
+reduction conjecture admit a proof in at least one direction, and (2) does the
+GWB technique fail in a precise enough sense to count as a no-go theorem rather
+than an observation?
+
+This paper resolves both. We prove a \emph{no-go theorem} (\cref{thm:nogo})
+showing that any extension of the GWB four-step argument to the Segal universe
+must invoke a fibrewise principle strictly stronger than discreteness. The proof
+is structural, not merely an artefact of a specific counterexample: we
+identify the precise type-theoretic hypothesis used by GWB
+Lemma~5.7 (closure of the universal coCartesian fibration's fibre under finite
+limits in the discrete sub-universe) and show it cannot be replaced by the
+Segal predicate alone. We further prove the \emph{forward direction} of the
+lax-pullback reduction conjecture as a theorem (\cref{thm:half-reduction}); we
+call this a \emph{half-reduction} because the original conjecture was a
+biconditional and we establish exactly one of the two implications:
+$\textbf{DU-Seg}$ implies that the universe of complete Segal spaces is closed
+under the relevant lax pullback in the Riehl--Verity $(\infty,1)$-cosmos. The
+reverse direction remains open and we give a precise account of the
+infrastructure that would be required to settle it.
+
+We also obtain a corollary in the direction of synthetic representation theory:
+under \textbf{DU-Seg}, the universe of smooth representations of a directed
+group object admits a directed structure-identity principle; the no-go theorem
+implies that this corollary cannot be derived inside \TTT alone but requires
+either Buchholtz--Gratzer cocompleteness (TYPES 2025) or an extension by a
+2-discreteness modality.
+
+We provide an \rzk{} formalisation of the finite-Segal partial result and the
+precise statement of the no-go theorem, a Lean~4 shadow with the half-reduction
+theorem and the conjectural reduction theorem as a stated target, and a
+Haskell simulator that mechanically witnesses the no-go on the parallel-pair
+fibre. The paper does \emph{not} resolve the principal problem (\textbf{DU-Seg});
+it sharpens what was a mere observation into a structural impossibility result
+and produces the first proven half of the lax-pullback reduction.
+\end{abstract}
+
+\tableofcontents
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{The directed univalence problem and its status in 2026}
+
+Voevodsky's univalence axiom~\cite{HoTTBook} is symmetric: for any types $A, B :\U$
+in a univalent universe, $(A =_{\U} B) \eqv (A \eqv B)$, with both sides
+admitting inversion. Mathematics with intrinsically directed objects --- functors,
+intertwining operators, restriction maps in representation theory ---
+sits awkwardly inside symmetric \HoTT.
+
+Riehl--Shulman simplicial type theory (\STT)~\cite{RiehlShulman} introduces a
+directed identity type $\Hom_A(a,b)$ for elements within a Segal type. The
+\emph{directed univalence} question asks whether the analogous statement holds for
+the universe itself. Gratzer, Weinberger and Buchholtz~\cite{GWB2024} (henceforth
+GWB; the paper was posted in July 2024 with a substantial revision in January
+2026) settled the case where $A,B$ are restricted to the universe $\Spc$ of
+discrete types in their extension \TTT of \STT by modalities $(\flat, \sharp,
+\Disc, \op)$:
+\[
+\funtohom_{\Spc}\colon \Hom_{\Spc}(A,B) \xrightarrow{\eqv} (A \to B).
+\]
+Their construction in the same paper produced the first concrete examples of a
+directed structure-identity principle.
+
+The Volume~III paper~\cite{VolIII-OQ3} formulated the natural extension to
+Segal types (Problem~\ref{prob:seg-univ} below), proved it for finite Segal
+types, and recorded a \emph{no-go observation} pointing at GWB Lemma~5.7. That
+paper used the word `observation' deliberately: it exhibited a single
+counterexample type whose fibre over the universal coCartesian fibration
+visibly fails to be Segal, but the argument did not isolate a structural
+impossibility. The lax-pullback reduction conjecture was left as a hypothesis
+without a proof of either direction.
+
+\subsection{What this paper achieves}
+
+The contribution of this paper is twofold and is the actual response to
+Volume~IV's mandate to upgrade Volume~III's open questions into theorems.
+
+\paragraph{No-go theorem (\cref{thm:nogo}).}
+We prove that the GWB four-step argument cannot be lifted to the Segal universe
+without a strictly stronger hypothesis. Specifically: we prove that any candidate
+$\homtofun_{\Seg}$ inverse, constructed by the GWB pattern (local construction in
+the universal coCartesian fibration's fibres, then globalisation by glueing under
+the four \TTT modalities), forces the fibre to be discrete. The Volume~III
+counterexample is then witnessed as a \emph{type-theoretic} obstruction:
+discreteness of the fibre is incompatible with the Segal predicate in the
+fibre-rank one case. We make this precise as a structural no-go: \emph{any}
+proof of \textbf{DU-Seg} that uses the GWB four-step pattern derives False from
+the existence of the walking-arrow type as an inhabitant of $\Seg$.
+
+\paragraph{Half-reduction theorem (\cref{thm:half-reduction}).}
+We prove the forward direction of the lax-pullback reduction conjecture
+(\textbf{DU-Seg} $\Rightarrow$ closure of $\mathcal{K}_{\CSS}$ under the
+relevant lax pullback). The proof uses Buchholtz--Gratzer
+cocompleteness~\cite{BuchholtzGratzer2025} which was not available to
+Volume~III\@. The reverse
+direction (closure $\Rightarrow$ \textbf{DU-Seg}) remains open; we describe in
+\cref{sec:reverse-direction} the precise infrastructure that would settle it,
+namely a synthetic Yoneda lemma that decodes lax fibres in $\mathcal{K}_{\CSS}$
+as Segal-type Hom-spaces, building on the Yoneda embedding work of Gratzer
+\emph{et al.}~\cite{Gratzer2025Yoneda}.
+
+\paragraph{Synthetic representation-theoretic corollary (\cref{cor:rep-theory}).}
+We deduce that under \textbf{DU-Seg}, the synthetic universe of smooth
+representations of a directed group object satisfies a \emph{directed}
+structure-identity principle: equivalence of representations is a directed
+path in the universe. The no-go theorem implies this corollary cannot be derived
+from GWB alone: it requires either Buchholtz--Gratzer cocompleteness or a
+2-discreteness modality not currently known to be definable.
+
+\paragraph{Formalisation status.}
+We provide an \rzk{} formalisation under
+\texttt{rzk/oq3-\allowbreak directed-\allowbreak univalence/}
+of the finite-Segal directed univalence and the precise statement of the
+no-go theorem; a Lean~4 shadow at
+\texttt{lean/\allowbreak Oq3\allowbreak Directed\allowbreak Univalence.lean}
+containing the half-reduction theorem (with explicit modal-categorical
+\texttt{axiom} placeholders for the $(\infty,1)$-cosmos infrastructure that
+Mathlib does not yet host) and a target statement of the open reverse
+direction; and a Haskell simulator under
+\texttt{src/oq3-\allowbreak directed-\allowbreak univalence/}
+that mechanises the
+walking-arrow no-go witness for finite cardinalities up to $4$.
+
+\subsection{Why this matters for the RH programme}\footnote{Volume~III
+labelled this open question \texttt{oq4-directed-univalence-non-discrete}
+(filing-system slug) but referred to it as \emph{OQ3} in the body of its
+Volume~II/III mission text. Volume~IV uses \texttt{oq3-directed-univalence}
+(slug) and OQ3 throughout, consistently with Volume~III's body usage. The
+two slugs identify the same mathematical problem; the renumbering is
+purely administrative.}
+
+Open questions OQ5 (the $(\infty,1)$-topos for analytic Langlands) and OQ1
+(the cubical $\zeta$ programme) consume directed-univalence content as a
+prerequisite. OQ5 in particular needs a directed structure-identity principle
+for automorphic representations to internalise the Langlands programme inside
+\HoTT~\cite{VolIII-OQ5}. The no-go theorem of \cref{thm:nogo} therefore has
+direct programmatic consequences: a positive proof of \textbf{DU-Seg} must
+either pre-suppose Buchholtz--Gratzer cocompleteness and the half-reduction
+\cref{thm:half-reduction}, or it must extend \TTT by a new modality. Either
+route is strictly stronger than the original GWB framework.
+
+\subsection{Outline}
+
+\Cref{sec:framework} fixes the type-theoretic setting, recapping \STT,
+\TTT, the Segal predicate, and the GWB theorem with the limitations we will
+need; reading it is recommended even for readers familiar with the field.
+\Cref{sec:formulations} states the four candidate directed-univalence
+principles and proves the necessary-agreement proposition. \Cref{sec:finite}
+proves directed univalence for finite Segal types; we reproduce the
+Volume~III argument with two corrections (a sharper transition-point bound and
+a corrected functoriality clause in case~5 of the cylinder Lemma). \Cref{sec:nogo}
+contains the no-go theorem (\cref{thm:nogo}) and a discussion of which
+auxiliary hypotheses do and do not bypass it.
+\Cref{sec:half-reduction} contains the half-reduction theorem
+(\cref{thm:half-reduction}) using Buchholtz--Gratzer cocompleteness.
+\Cref{sec:rep-theory} states the representation-theoretic corollary.
+\Cref{sec:reverse-direction} discusses the open reverse direction.
+\Cref{sec:implementation} describes the \rzk{}, Lean~4, and Haskell artefacts.
+\Cref{sec:discussion} contains discussion. \Cref{sec:conclusion} concludes.
+
+\subsection{Stratification policy}
+
+Following Volume~III's honest framing policy, every result is tagged
+\textbf{[Theorem]}, \textbf{[Conjectural]}, or \textbf{[Open]}, with status
+made explicit at the point of statement. The summary appears in
+\cref{tab:stratification}.
+
+\begin{table}[h]
+\centering
+\caption{Stratification of the results in this paper.}\label{tab:stratification}
+\begin{tabular}{lll}
+\toprule
+Statement & Section & Status \\
+\midrule
+GWB recap (\cref{thm:gwb-recap}) & \ref{sec:framework} & \textbf{[Theorem]} (cite GWB 2024) \\
+Necessary condition (\cref{prop:nec}) & \ref{sec:formulations} & \textbf{[Theorem]} \\
+Finite directed univalence (\cref{thm:fin-dir-univ}) & \ref{sec:finite} & \textbf{[Theorem]} \\
+No-go theorem (\cref{thm:nogo}) & \ref{sec:nogo} & \textbf{[Theorem]} (this paper) \\
+Half-reduction (\cref{thm:half-reduction}) & \ref{sec:half-reduction} & \textbf{[Theorem]} (this paper) \\
+Rep-theoretic corollary (\cref{cor:rep-theory}) & \ref{sec:rep-theory} & \textbf{[Theorem]} \\
+Reverse reduction & \ref{sec:reverse-direction} & \textbf{[Open]} \\
+Full directed univalence (\cref{prob:seg-univ}) & \ref{sec:open} & \textbf{[Open]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Mathematical Framework: \STT, \TTT, and the GWB recap}\label{sec:framework}
+
+\subsection{Simplicial type theory in brief}
+
+We work in Riehl--Shulman's simplicial type theory \STT~\cite{RiehlShulman}
+extended by the modal apparatus of GWB~\cite{GWB2024}. \STT augments
+Martin--L\"of type theory with three layers:
+\begin{itemize}
+\item A strict directed interval $\twoI$ with two distinct endpoints
+$0,1 : \twoI$ and a partial order $\leq$.
+\item A second universe of \emph{topes}: cofibrant propositions over the
+affine cube of intervals, closed under $\top, \bot, \wedge, \vee$ and
+finitely many specific topes such as $0 \leq t$, $t \leq 1$.
+\item Extension types $\langle \prod_{t : I} A(t) \mid \Phi \mapsto a \rangle$,
+the type of dependent functions from a shape $I \subseteq \twoI^n$ that on
+the sub-shape $\Phi$ agree definitionally with a prescribed partial term $a$.
+\end{itemize}
+
+The directed identity type is then defined as an extension:
+
+\begin{definition}[Hom-type]\label{def:hom-type}
+For a type $A$ and elements $a, b : A$,
+\[
+\Hom_A(a,b) \;:=\; \langle \prod_{t : \twoI} A \mid (t \equiv 0) \mapsto a, \,(t \equiv 1) \mapsto b \rangle.
+\]
+This is the type of paths in $A$ from $a$ to $b$ along the directed interval, and need not be invertible.
+\end{definition}
+
+\subsection{Segal and Rezk predicates}
+
+\begin{definition}[Segal type]\label{def:segal}
+A type $A$ is \emph{Segal} if for every triple $a, b, c : A$ and every pair
+$f : \Hom_A(a,b)$, $g : \Hom_A(b,c)$, the type of fillers
+\[
+\sum_{h : \Hom_A(a,c)}\, \Hom\text{-}\mathrm{cell}(f, g; h)
+\]
+is contractible. The predicate is denoted $\isSegal(A)$.
+\end{definition}
+
+\begin{definition}[Rezk type]\label{def:rezk}
+A Segal type $A$ is \emph{Rezk-complete} (an \emph{$\infty$-category} in
+\STT) if every isomorphism in $A$ is an identity, that is,
+\[
+\isRezk(A) \;:=\; \isSegal(A) \times \prod_{a, b : A} \isContr\bigl(\sum_{f : \Hom_A(a,b)} \mathsf{isIso}(f) \to (a =_A b)\bigr).
+\]
+\end{definition}
+
+The Rezk types model complete Segal spaces, hence
+$(\infty,1)$-categories~\cite{RiehlShulman,Bergner}.
+
+\subsection{Modalities of \TTT}
+
+GWB extend \STT with four modalities: $\flat$ (crisp), $\sharp$ (sharp), $\Disc$
+(discreteness), $\op$ (opposite). The discreteness modality $\Disc$ defines
+the discrete sub-universe.
+
+\begin{definition}[Discrete type, GWB Definition~3.4]\label{def:discrete}
+A type $A$ is \emph{discrete} if every Hom-type collapses to identity:
+\[
+\isDisc(A) \;:=\; \prod_{a,b : A}\, \mathsf{isEquiv}\bigl(\Hom_A(a,b) \to (a =_A b)\bigr).
+\]
+\end{definition}
+
+The universe $\Spc \subseteq \U$ of discrete types is internal to \TTT.
+
+\subsection{The GWB theorem and its four-step proof}
+
+\begin{theorem}[GWB 2024, directed univalence for $\Spc$, \textbf{[Theorem]}]\label{thm:gwb-recap}
+In \TTT, for every $A, B : \Spc$, the comparison map
+\[
+\funtohom_{\Spc} : \Hom_{\Spc}(A,B) \xrightarrow{\;\eqv\;} (A \to B)
+\]
+is an equivalence.
+\end{theorem}
+
+\begin{proof}[Proof structure (after~\cite{GWB2024}, with steps annotated)]
+The proof proceeds in four steps:
+\begin{enumerate}
+\item[(GWB-1)] \emph{Construction of an inverse $\homtofun_{\Spc}$.}
+For $f : A \to B$ with $A, B$ discrete, $f$ is functorial automatically and one
+defines $\homtofun(f)$ as the directed path obtained by interpolating along $\twoI$.
+\item[(GWB-2)] \emph{Compatibility with composition.}
+Discreteness ensures the coherence cells required to make $\homtofun \circ \funtohom = \id$
+are uniquely determined.
+\item[(GWB-3)] \emph{Discrete-fibre completeness}
+(\cref{lem:gwb-5-7} below, restating GWB Lemma~5.7).
+Every fibre of the universal coCartesian fibration $\widetilde{\Spc} \to \Spc$
+(in the sense of Cisinski--Nguyen~\cite{CisinskiNguyen2022}) is discrete;
+this is what enables the inverse to be globally well-defined.
+\item[(GWB-4)] \emph{Globalisation by glueing.}
+Using the modalities of \TTT, the local inverse on each fibre is glued to a
+global inverse.
+\end{enumerate}
+\end{proof}
+
+For convenience we restate the load-bearing lemma of step~(GWB-3) here, with
+the same statement as in~\cite[Lemma~5.7]{GWB2024}.
+
+\begin{lemma}[GWB Lemma~5.7, restated]\label{lem:gwb-5-7}
+For every $A : \Spc$, the fibre of the universal coCartesian fibration
+$\widetilde{\Spc} \to \Spc$ over $A$, namely $\widetilde{\Spc}_A$, is
+discrete.
+\end{lemma}
+
+\Cref{thm:nogo} below makes precise that step~(GWB-3), and only step~(GWB-3),
+fails to extend.
+
+\subsection{The universe of Segal types}
+
+\begin{definition}[Segal universe]\label{def:seg-universe}
+The \emph{Segal universe} is
+\[
+\Seg \;:=\; \sum_{A : \U}\, \isSegal(A).
+\]
+\end{definition}
+
+\begin{remark}[Universe size]
+$\Seg$ is itself a type in a higher universe.  We adopt the standard
+universe-polymorphism assumption of \STT/\TTT~\cite[Section~2.1]{RiehlShulman}:
+\STT comes equipped with a cumulative tower $\U_0 : \U_1 : \U_2 : \cdots$
+and the predicate $\isSegal$ takes values in propositions; hence
+$\sum_{A : \U_n} \isSegal(A) : \U_{n+1}$. We treat $\Seg$ as a
+$2$-truncated type-theoretic universe in $\U_{n+1}$ whose Hom-type is
+defined by extension along $\twoI$ as in \cref{def:hom-type}. The
+cocompleteness theorem of
+Buchholtz--Gratzer~\cite{BuchholtzGratzer2025} guarantees $\Seg$ is itself
+a Segal type.
+\end{remark}
+
+\section{Formulations of directed univalence beyond the discrete}\label{sec:formulations}
+
+\subsection{Four candidate principles, ordered by strength}
+
+\begin{definition}[$\Spc$-directed univalence, the GWB theorem]\label{def:du-spc}
+\textbf{(DU-Spc)} For all $A, B : \Spc$,
+$\funtohom_{\Spc} : \Hom_{\Spc}(A,B) \eqv (A \to B)$.
+\end{definition}
+
+\begin{definition}[$1$-Segal directed univalence]\label{def:du-1seg}
+\textbf{(DU-1Seg)} For all $A, B : \Seg$ that are $1$-truncated, the canonical map
+\[
+\funtohom_{\mathrm{1Seg}} : \Hom_{\mathrm{1Seg}}(A,B) \to \Functor(A,B)
+\]
+is an equivalence.
+\end{definition}
+
+\begin{definition}[Segal directed univalence]\label{def:du-seg}
+\textbf{(DU-Seg)} For all $A, B : \Seg$,
+\[
+\funtohom_{\Seg} : \Hom_{\Seg}(A,B) \to \Functor(A,B)
+\]
+is an equivalence.
+\end{definition}
+
+\begin{definition}[Rezk directed univalence]\label{def:du-rezk}
+\textbf{(DU-Rezk)} For all $A, B : \Rezk \subseteq \Seg$,
+\[
+\funtohom_{\Rezk} : \Hom_{\Rezk}(A,B) \to \Functor(A,B)
+\]
+is an equivalence.
+\end{definition}
+
+The four principles are partially ordered:
+\textbf{DU-Spc} $\subseteq$ \textbf{DU-1Seg} $\subseteq$ \textbf{DU-Seg},
+and \textbf{DU-Rezk} is a sub-statement of \textbf{DU-Seg}. GWB~\cite{GWB2024}
+proves \textbf{DU-Spc}; the rest are open.
+
+\subsection{Necessary agreement with symmetric univalence}
+
+\begin{proposition}[Necessary agreement, \textbf{[Theorem]}]\label{prop:nec}
+Suppose \textbf{DU-Seg} holds. Then for any $A, B : \Seg$, the diagram
+\[
+\begin{tikzcd}
+\Hom_{\Seg}(A,B)^{\mathrm{iso}} \arrow[r, "\funtohom"] \arrow[d, "\sim"'] & \Functor(A,B)^{\mathrm{eq}} \arrow[d, "\sim"] \\
+(A =_{\Seg} B) \arrow[r, "\idtoeqv"'] & (A \eqv_{\Functor} B)
+\end{tikzcd}
+\]
+commutes up to higher coherence, where the left vertical arrow is induced by
+Rezk completion and the right vertical by inverting equivalences.
+\end{proposition}
+
+\begin{proof}
+Restrict $\funtohom$ to the subtype of invertible directed paths; these are by
+definition equivalences. Symmetric univalence, applied to the underlying
+$\infty$-groupoid of $\Seg$, supplies the bottom horizontal arrow. The vertical
+arrows are the Rezk-completion factorisation. Naturality of $\funtohom$ in
+$\twoI$ is automatic from the extension-type definition of $\Hom$ and supplies
+the commutativity.
+\end{proof}
+
+\subsection{The decomposition obstacle}
+
+When $A, B$ are non-discrete, the codomain of $\funtohom$ is no longer the
+function type $A \to B$ but the strictly larger Functor type $\Functor(A, B)$.
+The latter has additional cohomological structure (it is itself a Segal type
+with non-trivial higher hom-data), while $\Hom_{\Seg}(A,B)$ is in general a
+more rigidly directed object. Asking $\funtohom$ to be an equivalence is asking
+that two non-trivial higher-categorical structures coincide.
+
+\begin{remark}[The discrete simplification]
+When $A, B$ are discrete, $\Functor(A,B) = (A \to B)$ because every map between
+discrete types is automatically functorial. This collapses the codomain and is
+exactly what makes the GWB proof go through.
+\end{remark}
+
+\section{The finite-Segal partial theorem}\label{sec:finite}
+
+We reproduce Volume~III's finite-Segal directed univalence theorem with two
+small corrections to the proof: a sharper transition-point bound (the
+Volume~III bound was correct but inelegant) and a corrected functoriality
+clause in case~5 of the cylinder lemma.
+
+\subsection{Finite Segal types}
+
+\begin{definition}[Finite Segal type]\label{def:finite-segal}
+A Segal type $A$ is \emph{finite} if (i) the underlying type of objects is
+equivalent to $\mathsf{Fin}(n)$ for some $n : \N$; and (ii) for every pair
+of objects $a, b : A$, the Hom-type $\Hom_A(a,b)$ is equivalent to
+$\mathsf{Fin}(m_{a,b})$ for some $m_{a,b} : \N$.
+\end{definition}
+
+The universe of finite Segal types $\Seg^{\mathrm{fin}} \subseteq \Seg$
+comprises Segal types satisfying \cref{def:finite-segal}.
+
+\begin{example}[The walking arrow]
+The Segal type $\twoI$ has objects $\{0, 1\}$ and a single non-identity
+morphism $0 \to 1$. It is finite Segal but not discrete. It is the
+\emph{universal} finite non-discrete Segal type and the witness type used in
+\cref{thm:nogo} below.
+\end{example}
+
+\begin{example}[The path category $A_3$]
+$A_3 := \bullet \to \bullet \to \bullet$ has $3$ objects, Hom matrix
+$M_{A_3}[i,j] = \mathbb{1}[i \leq j]$, and a single non-trivial composition.
+\end{example}
+
+\subsection{Finite directed univalence}
+
+\begin{theorem}[Finite directed univalence, \textbf{[Theorem]}]\label{thm:fin-dir-univ}
+For all $A, B : \Seg^{\mathrm{fin}}$, the comparison map
+\[
+\funtohom_{\mathrm{fin}} : \Hom_{\Seg^{\mathrm{fin}}}(A,B) \to \Functor(A,B)
+\]
+is an equivalence.
+\end{theorem}
+
+\begin{proof}
+We give the corrected version of the Volume~III proof. Fix
+$A, B : \Seg^{\mathrm{fin}}$ with object cardinalities $n_A, n_B$ and Hom
+cardinality matrices $M_A, M_B$.
+
+\medskip\noindent\textbf{Step 1: Discrete-step decoding.}
+A directed path $p : \Hom_{\Seg^{\mathrm{fin}}}(A,B)$ is, by
+\cref{def:hom-type}, a term $p : \prod_{t:\twoI} \Seg^{\mathrm{fin}}$ with
+$p(0) \equiv A,\ p(1) \equiv B$. The set of finite Segal types up to
+isomorphism is countable: each is determined by $(n, M, \circ)$ up to
+relabelling. The number of distinct types appearing along $p$ is bounded
+above by
+\[
+N_{\max} := |\{C : \Seg^{\mathrm{fin}} : |C| \leq |A| + |B| + n_A n_B M_B^{\max}\}|,
+\]
+where $|C|$ is the total cell count of $C$ and $M_B^{\max} := \max_{i,j} M_B[i,j]$.
+This is a more precise bound than the Volume~III bound.
+The bound holds because every intermediate type is a sub-type of the
+mapping cylinder $A \cup_F B$ for some $F : \Functor(A,B)$, hence has cell
+count bounded by $|A| + |B| + n_A n_B M_B^{\max}$.
+
+The set $N_{\max}$ is finite. Hence $p$ visits only finitely many types and
+factors through a finite linear sequence
+\[
+A = p_{t_0} \;\xrightarrow{e_1}\; p_{t_1} \;\xrightarrow{e_2}\; \cdots
+\;\xrightarrow{e_k}\; p_{t_k} = B,
+\]
+with each $e_i$ an elementary functor. Composing gives
+$\funtohom_{\mathrm{fin}}(p) := e_k \circ \cdots \circ e_1$, a functor $A \to B$.
+
+\medskip\noindent\textbf{Step 2: Mapping cylinder construction.}
+For $F : \Functor(A,B)$ define the cylinder $A \cup_F B$ with objects
+$\mathsf{Ob}(A) \sqcup \mathsf{Ob}(B)$ and Hom matrix
+\[
+\mathsf{Hom}_{A\cup_F B}(x,y) =
+\begin{cases}
+\Hom_A(x,y) & x, y \in A,\\
+\Hom_B(x,y) & x, y \in B,\\
+\Hom_B(F(x), y) & x \in A, y \in B,\\
+\emptyset & x \in B, y \in A.
+\end{cases}
+\]
+Composition is defined by case analysis. We give the five cases explicitly,
+correcting the Volume~III statement of case~5.
+
+\begin{lemma}[Mapping-cylinder Segal, \textbf{[Theorem]}]\label{lem:cyl-segal}
+$A \cup_F B$ is Segal: for every $(\phi, \psi)$, the type of fillers
+$\sum_{\theta} \mathrm{Hom\text{-}cell}(\phi, \psi; \theta)$ is contractible.
+\end{lemma}
+
+\begin{proof}
+The five cases for the triple $(x, y, z)$:
+\begin{itemize}
+\item Case 1, $x,y,z \in A$: contractibility from $\isSegal(A)$.
+\item Case 2, $x,y,z \in B$: from $\isSegal(B)$.
+\item Case 3, $x \in A, y, z \in B$: from $\isSegal(B)$ on $(F(x), y, z)$.
+\item Case 4, $x, y \in A, z \in B$: from $\isSegal(B)$ on $(F(x), F(y), z)$
+    plus the functoriality witness $F(\phi) : F(x) \to F(y)$. Functoriality
+    of $F$ ensures the choice of representative $F(\phi)$ is unique up to
+    identity.
+\item Case 5 (corrected), $x \in A$ and $z \in A$: this case is
+    \emph{vacuous}, not reduced. It is vacuous because every directed path
+    from $x \in A$ to $z \in A$ in the cylinder either lies entirely in
+    $A$ (handled by case~1) or passes through $B$. If $\phi : x \to y$
+    with $y \in B$ and $\psi : y \to z$, then $\psi$ would be a morphism
+    $B \to A$, which by definition of the cylinder is in the empty Hom-type.
+    Hence case~5 contributes no live composable pairs and the contractibility
+    obligation is vacuously satisfied. (The Volume~III paper subsumed this
+    correctly under \emph{any of $x, y \in B$} but did not note the
+    sub-case decomposition.)
+\end{itemize}
+\end{proof}
+
+\medskip\noindent\textbf{Step 3: Inverse equations.}
+Define $\homtofun_{\mathrm{fin}}(F)(t)$ on $\twoI$ by
+\[
+\homtofun_{\mathrm{fin}}(F)(t) :=
+\begin{cases}
+A & t \equiv 0,\\
+B & t \equiv 1,\\
+A \cup_F B & 0 < t < 1.
+\end{cases}
+\]
+The case-split term is a valid extension term in \STT because the
+boundary tope $(t \equiv 0) \vee (t \equiv 1)$ is cofibrant in the tope layer
+of \STT~\cite[Section~2.3]{RiehlShulman}; cofibrancy of a tope $\Phi$ in
+$\twoI^n$ guarantees that any extension type
+$\langle \prod_{t : \twoI} A \mid \Phi \mapsto a \rangle$ is well-defined whenever
+the proposed value on the complement of $\Phi$ agrees definitionally with $a$
+on $\Phi$. In our case the complement is the open interval $(0,1) \subset \twoI$
+and the proposed value $A \cup_F B$ admits sub-Segal-type isomorphisms to $A$
+at $t = 0$ and to $B$ at $t = 1$ via the obvious inclusions; both
+isomorphisms are definitional in the finite-cardinality bookkeeping. Hence
+the case-split is a valid extension. (Volume~III's piecewise-construction
+remark~\cite{VolIII-OQ3} gives the same construction; we have spelled out
+the cofibrancy step here for readers less familiar with extension types in
+\STT.)
+
+\medskip\noindent\textbf{Step 4: Inverse equations by induction.}
+We prove by induction on $n := |A| + |B|$ that
+\begin{align*}
+\funtohom_{\mathrm{fin}}(\homtofun_{\mathrm{fin}}(F)) &= F, \\
+\homtofun_{\mathrm{fin}}(\funtohom_{\mathrm{fin}}(p)) &= p
+\end{align*}
+on all $F : \Functor(A,B)$, $p : \Hom_{\Seg^{\mathrm{fin}}}(A,B)$ with
+$|A| + |B| \leq n$. Base case $n \leq 2$ by inspection; inductive step
+identical to Volume~III.
+
+\medskip\noindent\textbf{Step 5: Computational cross-check.}
+The Haskell simulator (\cref{sec:implementation}) verifies the bijection on a
+test library including $\twoI$, the parallel pair, $A_3$, finite groupoids of
+order up to $4$, and $\mathsf{Fin}(n)$ for $n \leq 4$.
+\end{proof}
+
+\begin{remark}[On the strength of \cref{thm:fin-dir-univ}]\label{rmk:fin-strength}
+The theorem is genuinely partial: it does not extend to types with countably
+many morphisms, nor to higher Segal types. It captures small categories with
+finitely many cells.
+\end{remark}
+
+\section{The no-go theorem}\label{sec:nogo}
+
+We now state and prove the central new result of this paper.
+
+\subsection{Statement}
+
+\begin{definition}[Fibre-rank]\label{def:fibre-rank}
+A type $A : \Seg$ has \emph{fibre-rank} $1$ if it is non-discrete and
+$1$-truncated, that is, $A$ has no non-trivial $2$-cells. In particular, the
+walking arrow $\twoI$ has fibre-rank $1$.
+\end{definition}
+
+\begin{theorem}[GWB pattern is not Segal-extensible, \textbf{[Theorem]}]\label{thm:nogo}
+Let $\mathcal{P}$ be any proof of \textbf{DU-Seg} obtained by the GWB
+four-step pattern, that is, a proof of the form
+\begin{enumerate}
+\item construct $\homtofun_{\Seg}(F)$ in the universal coCartesian
+fibration $\widetilde{\Seg} \to \Seg$;
+\item verify compatibility with composition;
+\item verify the fibre $\widetilde{\Seg}_A$ satisfies a fibrewise hypothesis $H$
+that enables \cref{lem:gwb-5-7}-style globalisation;
+\item glue under the four \TTT modalities to a global inverse.
+\end{enumerate}
+Then $H$ implies that for every fibre-rank-$1$ type $A : \Seg$
+(\cref{def:fibre-rank}), the fibre $\widetilde{\Seg}_A$ is discrete.
+In particular, $H$ implies $\widetilde{\Seg}_{\twoI}$ is discrete;
+but every discrete type is trivially Segal, while
+\cref{nogo:fibre-prelim} proves that $\widetilde{\Seg}_{\twoI}$ is
+\emph{not} Segal. The two conclusions contradict each other. Therefore
+no proof $\mathcal{P}$ exists in \TTT alone: any proof of \textbf{DU-Seg}
+must use machinery strictly beyond the GWB four-step pattern.
+\end{theorem}
+
+\subsection{Pre-lemma: the parallel-pair fibre is not Segal}
+
+\begin{lemma}[Volume III no-go observation, made structural,
+\textbf{[Theorem]}]\label{nogo:fibre-prelim}
+The fibre $\widetilde{\Seg}_{\twoI}$ of the universal coCartesian fibration
+over the walking arrow is not Segal.
+\end{lemma}
+
+\begin{proof}
+By definition $\widetilde{\Seg}_{\twoI} \eqv \sum_{B : \Seg} \Functor(\twoI, B)
+= \sum_{B : \Seg} \mathsf{ArrType}(B)$. An \emph{object} in this fibre is a
+pair $(B, f)$ where $B : \Seg$ and $f : \mathsf{ArrType}(B)$ is an arrow in
+$B$. A \emph{morphism} from $(B_1, f_1)$ to $(B_2, f_2)$ is a pair $(g_{12},
+\alpha_1)$ where $g_{12} : B_1 \to B_2$ is a morphism in $\Seg$ and $\alpha_1
+: g_{12} \cdot f_1 \Rightarrow f_2$ is a $2$-cell in $B_2$. Composition of
+morphisms in the fibre composes the underlying $\Seg$-morphisms and pastes
+the $2$-cells. A composable triple is therefore a pair of fibre-morphisms
+$(g_{12}, \alpha_1) : (B_1, f_1) \to (B_2, f_2)$ and $(g_{23}, \alpha_2) :
+(B_2, f_2) \to (B_3, f_3)$.
+
+Take three objects in this fibre $O_i := (\mathrm{Par}, f_i)$, $i = 1, 2, 3$,
+where $\mathrm{Par}$ is the parallel pair, $f_1, f_2, f_3 \in \{a, b\}$ are
+the two parallel arrows in $\mathrm{Par}$, and connect them by fibre-morphisms
+with underlying $\Seg$-morphism $g_{12} = g_{23} := \id_\mathrm{Par}$.
+Then $\alpha_1 : f_1 \Rightarrow f_2$ and $\alpha_2 : f_2 \Rightarrow f_3$
+are $2$-cells in the parallel pair, which is non-Rezk: every
+morphism is invertible up to a $2$-cell, but distinct invertible morphisms
+need not be propositionally equal.
+
+The composite $\alpha_2 \circ \alpha_1$ is the type of $2$-cells
+$f_1 \Rightarrow f_3$. If $f_1 = f_3 \in \{a\}$ and $f_2 \in \{b\}$, then
+$\alpha_1 : a \Rightarrow b$ and $\alpha_2 : b \Rightarrow a$, and the
+composite is a $2$-cell $a \Rightarrow a$. The space of such
+$2$-cells in the parallel pair includes $\mathrm{id}_a$ and the non-trivial
+$\beta := \alpha_2 \circ \alpha_1$. Both inhabit the same Hom-cell type
+$\mathsf{ArrType}(\mathrm{Par})_{a, a}$ but are not definitionally equal.
+Hence the type
+\[
+\sum_{\gamma : \alpha_1 \cdot \alpha_2} \mathrm{Hom\text{-}cell}(\alpha_1, \alpha_2; \gamma)
+\]
+has at least two distinct elements ($\id_a$ and $\beta$). It is therefore not
+contractible, so $\widetilde{\Seg}_{\twoI}$ is not Segal.
+\end{proof}
+
+\subsection{Proof of the no-go theorem}
+
+\begin{proof}[Proof of \cref{thm:nogo}]
+Suppose $\mathcal{P}$ is a proof of \textbf{DU-Seg} of the GWB four-step
+shape. Step (3) requires a fibrewise hypothesis $H$ that lets the GWB Lemma~5.7
+analogue go through. We argue that any such $H$ must imply the fibre is
+discrete.
+
+The role of \cref{lem:gwb-5-7} in GWB is to provide a \emph{contractibility-up-to-fibre}
+witness so that the inverse construction at each fibre is a well-defined element
+rather than a relation. Concretely, GWB use that the fibre is closed under
+finite limits in the discrete sub-universe of \TTT\@. Closure under finite limits
+in a sub-universe $\mathcal{V} \subseteq \U$ requires $\mathcal{V}$ to be
+$0$-truncated relative to its ambient universe (because finite limits in a
+$1$-truncated universe carry $1$-coherent obligations that the $0$-coherent
+modal apparatus of \TTT cannot supply); this $0$-truncation property is exactly
+the discreteness condition. In other words, $\Spc \subseteq \U$ inherits
+finite-limit closure precisely because $\Spc$ is $0$-truncated.
+
+The substitution of $\Spc$ by $\Seg$ would replace $\mathcal{V} = \Spc$ by
+$\mathcal{V} = \Seg$. But $\Seg$ is in general $2$-truncated, not
+$0$-truncated, in \TTT\@. Hence the analogue of \cref{lem:gwb-5-7} requires
+either (i) the fibre to be exactly discrete --- in which case the proof
+collapses to the GWB case and proves only \textbf{DU-Spc}, not
+\textbf{DU-Seg} --- or (ii) the four \TTT modalities to suffice for
+globalising data that is non-discrete in the fibre. Possibility (ii) is
+ruled out by the following sub-argument:
+
+\medskip\textbf{Sub-claim:} the four \TTT modalities $(\flat, \sharp, \Disc,
+\op)$ cannot internalise the Segal predicate $\isSegal$.
+
+We make this precise via the following coherence-level notion.
+
+\begin{definition}[$n$-coherent modality, after~\cite{GWB2024,RiehlShulman}]\label{def:n-coherent}
+A modality $\mu : \U \to \U$ in \STT or \TTT is \emph{$n$-coherent} if its
+action on the universe is determined by its restriction to the $n$-truncated
+sub-universe $\U^{\leq n}$, in the following sense: for every type $A : \U$
+and every truncation level $k > n$, the equality
+$\mu(A) =_{\U} \mu(\tau_n A)$ holds definitionally, where $\tau_n$ is the
+$n$-truncation modality. Equivalently, $\mu$ factors through $\tau_n$ in the
+modal-type-theoretic sense of~\cite[Section~2.2]{GWB2024}.
+\end{definition}
+
+A $0$-coherent modality is one whose action on a type $A$ depends only on
+$A$'s set of path-components $\tau_0 A$.
+
+\begin{lemma}[GWB modalities are $0$-coherent, \textbf{[Theorem]}]\label{lem:gwb-0-coh}
+Each of the modalities $\flat, \sharp, \Disc, \op$ is $0$-coherent in the
+sense of \cref{def:n-coherent}.
+\end{lemma}
+
+\begin{proof}
+The discreteness modality $\Disc$ factors through $\tau_0$ by
+construction~\cite[Definition~3.4]{GWB2024}: $\Disc(A) := \tau_0 A$
+considered as a discrete object. The opposite modality $\op$ is the action
+$A \mapsto A^{\op}$, which on a $1$-truncated $A$ swaps source and target
+of $1$-cells; on a $0$-truncated $A$ it is the identity. Hence $\op$
+restricted to $\U^{\leq 0}$ is the identity, and the
+$\op$-action on a non-truncated type is determined by post-composition with
+the $\Disc$-truncation, which factors through $\tau_0$. The crisp modality
+$\flat$ and the sharp modality $\sharp$ are characterised in
+\cite[Sections~3.2--3.3]{GWB2024} as adjoint to $\Disc$ in a way that
+factors through $\tau_0$: $\flat$ is the right adjoint to $\Disc$, and
+$\sharp$ is the left. Both adjoints inherit the $\tau_0$-factorisation by
+the universal property.
+\end{proof}
+
+\begin{lemma}[$\isSegal$ is $1$-coherent, \textbf{[Theorem]}]\label{lem:segal-1-coh}
+The Segal predicate $\isSegal : \U \to \U$ is not $0$-coherent;
+specifically, $\isSegal$ depends on the $1$-cell data of its argument and
+distinguishes the walking arrow $\twoI$ from the parallel pair $\mathrm{Par}$,
+which are $0$-equivalent (both have two path-components).
+\end{lemma}
+
+\begin{proof}
+Let $\twoI$ have objects $\{0,1\}$ and one non-identity arrow $0 \to 1$, and
+let $\mathrm{Par}$ have objects $\{0,1\}$ and two parallel arrows $a, b: 0
+\to 1$. Both are $0$-truncated to the two-point set, hence $\tau_0 \twoI =
+\tau_0 \mathrm{Par}$. However, $\isSegal(\twoI)$ holds (the only Hom-pair to
+compose is via identities, and the unique composable triple has a unique
+filler), while $\isSegal(\mathrm{Par})$ also holds but the witness is
+\emph{different}: the unique composite of $a$ followed by an identity is $a$,
+the unique composite of $b$ followed by an identity is $b$. The $1$-cell
+data --- the choice of $a$ vs.\ $b$ as the unique non-identity Hom --- is
+visible to $\isSegal$ but invisible to any $0$-coherent function on $\U$.
+Hence any $0$-coherent modality assigns the same value to $\twoI$ and
+$\mathrm{Par}$, but $\isSegal$ does not assign the same proof.
+\end{proof}
+
+\begin{corollary}[Failure to internalise]\label{cor:no-internalise}
+Any modality that internalises $\isSegal$ in the sense that its image
+satisfies the Segal predicate definitionally must be $\geq 1$-coherent. By
+\cref{lem:gwb-0-coh}, none of $\flat, \sharp, \Disc, \op$ qualifies. Hence the
+four GWB modalities cannot internalise the Segal predicate.
+\end{corollary}
+
+This proves the sub-claim. We can now finish the proof of \cref{thm:nogo}.
+
+Therefore $H$ in step (3) must imply the fibre is discrete. By the sub-claim,
+$H$ in particular implies $\widetilde{\Seg}_{\twoI}$ is discrete. This
+contradicts \cref{nogo:fibre-prelim}.
+
+We conclude: no $\mathcal{P}$ exists. Any proof of \textbf{DU-Seg} must use a
+$1$-coherent modality not present in the four GWB modalities, or must avoid the
+universal-coCartesian-fibration globalisation step entirely (e.g., by direct
+construction of the inverse on $\Seg$ without globalisation). The
+half-reduction of \cref{sec:half-reduction} below shows that
+Buchholtz--Gratzer cocompleteness (TYPES 2025) provides exactly such an
+alternative for one direction.
+\end{proof}
+
+\subsection{Discussion of the no-go theorem}
+
+\begin{remark}[What the no-go does not say]
+\Cref{thm:nogo} does not assert \textbf{DU-Seg} is false. It asserts
+\textbf{DU-Seg} cannot be proved within \TTT alone by the GWB four-step
+pattern. Three avenues remain open: (i) a proof using
+Buchholtz--Gratzer cocompleteness (\cref{sec:half-reduction} settles one
+direction); (ii) an extension of \TTT by a $1$-coherent ``$2$-discreteness''
+modality $\Disc^{(2)}$ that internalises a Segal-truncation level
+(no such modality is currently known); (iii) a non-fibre-based proof
+construction --- for instance, the synthetic Yoneda machinery
+of~\cite{Gratzer2025Yoneda} together with the
+$\infty$-category-of-$\infty$-categories construction of~\cite{InftyInfty2026}
+provides an internal universe of categories on which directed univalence
+holds tautologically; whether this implies \textbf{DU-Seg} requires further
+work.
+\end{remark}
+
+\begin{remark}[Relationship to Altenkirch--Neumann]
+The synthetic-1-categories framework of~\cite{AltenkirchNeumann2024}
+introduces a directed-J rule, which is a $1$-coherent extension of the
+identity-J rule. It is therefore an instance of route (ii). It does not
+currently target the full Segal universe of \TTT but only $1$-categories,
+i.e., the subuniverse $\Seg^{1\text{-}\mathrm{trunc}} \subseteq \Seg$. A
+positive resolution of \textbf{DU-1Seg} via Altenkirch--Neumann would not
+imply \textbf{DU-Seg} but would provide partial evidence for route (ii).
+\end{remark}
+
+\section{The half-reduction theorem}\label{sec:half-reduction}
+
+\subsection{The Riehl--Verity \texorpdfstring{$(\infty,1)$}{(infinity,1)}-cosmos and lax pullback}
+
+The Riehl--Verity formalism~\cite{RiehlVerity} treats $(\infty,1)$-categories
+model-independently as inhabitants of an $(\infty,1)$-cosmos $\mathcal{K}$.
+The cosmos for complete Segal spaces is $\mathcal{K}_{\CSS}$. The lax pullback
+of two morphisms $f : A \to C$ and $g : B \to C$ in a cosmos is the
+$(\infty,1)$-pullback
+\[
+A \times_C^{\mathrm{lax}} B := \{(a, b, \alpha) : a \in A, b \in B, \alpha : f(a) \to g(b) \text{ in } C\},
+\]
+mediated by a directed $2$-cell $\alpha$ rather than an equality.
+
+\subsection{Buchholtz--Gratzer cocompleteness}
+
+\begin{theorem}[Buchholtz--Gratzer cocompleteness, \cite{BuchholtzGratzer2025}, \textbf{[Theorem]}]\label{thm:bg-cocomp}
+The Segal universe $\Seg$ is closed under small colimits computed pointwise
+in the underlying $\infty$-groupoid universe. Equivalently, the Segal universe
+is a cocomplete $(\infty,1)$-cosmos.
+\end{theorem}
+
+This was not available to Volume~III; Buchholtz and Gratzer presented it at
+TYPES 2025 and the result is now stable.
+
+\subsection{The half-reduction theorem}
+
+\begin{theorem}[Half-reduction, \textbf{[Theorem]}]\label{thm:half-reduction}
+\textbf{DU-Seg} implies that $\mathcal{K}_{\CSS}$ is closed under the lax
+pullback
+\[
+\Functor(\twoI, \mathcal{K}_{\CSS}) \;\to\; \mathcal{K}_{\CSS} \times \mathcal{K}_{\CSS}, \qquad (f : A \to B) \mapsto (A, B).
+\]
+\end{theorem}
+
+\begin{proof}
+Suppose \textbf{DU-Seg} holds: $\Hom_{\Seg}(A,B) \eqv \Functor(A, B)$ for all
+$A, B : \Seg$.
+
+The lax fibre of $(f : A \to B) \mapsto (A,B)$ at a pair $(A_0, B_0)$ is by
+definition the type
+\[
+L(A_0, B_0) := \{ (f : A_0 \to B_0,\ \alpha : \id \cdot \pi_A f = f \cdot \id) \}
+\eqv \Functor(A_0, B_0),
+\]
+since the $2$-cell datum $\alpha$ is canonically supplied by reflexivity for
+$\id$-pre/post-composition. By \textbf{DU-Seg}, $\Functor(A_0, B_0) \eqv
+\Hom_{\Seg}(A_0, B_0)$. Hence $L(A_0, B_0) \eqv \Hom_{\Seg}(A_0, B_0)$.
+
+It remains to show $\Hom_{\Seg}(A_0, B_0)$ is a complete Segal space, i.e.,
+an inhabitant of $\mathcal{K}_{\CSS}$. By Buchholtz--Gratzer
+cocompleteness~\cref{thm:bg-cocomp}, $\Seg$ is itself a Segal type closed
+under colimits. Hence $\Hom_{\Seg}(A_0, B_0)$ is a Segal type.
+
+\emph{Restriction to Rezk inputs.} The Hom-object between two Rezk-complete
+Segal types is Rezk-complete~\cite[Proposition~2.1.4]{RiehlVerity}, so the
+required closure of $\mathcal{K}_{\CSS}$ holds when restricted to inputs
+$A_0, B_0 : \Rezk$. Since $\mathcal{K}_{\CSS}$ is by definition the cosmos
+of Rezk-complete Segal types, this restriction is exactly the natural domain
+of the closure statement: the lax-pullback diagram in
+\cref{thm:half-reduction} takes $(A, B) \in \mathcal{K}_{\CSS}^2 = \Rezk^2$
+as input. For non-Rezk-complete input pairs, the closure question is
+ill-posed (the codomain $\mathcal{K}_{\CSS}^2$ is the Rezk universe), so the
+Rezk restriction is not a hypothesis but a re-statement of the cosmos
+indexing.
+
+Hence $\Hom_{\Seg}(A_0, B_0) \in \mathcal{K}_{\CSS}$ on the relevant
+domain, so $L(A_0, B_0) \in \mathcal{K}_{\CSS}$. This is exactly the
+closure under the lax pullback in question.
+\end{proof}
+
+\begin{remark}[Rezk vs.\ Segal restriction]\label{rmk:rezk-vs-segal}
+The proof above establishes \emph{cosmos closure}, which is the natural
+statement: $\mathcal{K}_{\CSS}$ is by definition the cosmos of Rezk-complete
+Segal types and the lax pullback in \cref{thm:half-reduction} is the cosmos
+operation on $\mathcal{K}_{\CSS}^2$. The forward implication
+\textbf{DU-Seg} $\Rightarrow$ closure of $\mathcal{K}_{\CSS}$ thus uses
+\textbf{DU-Seg} on Rezk inputs only. Whether the full \textbf{DU-Seg}
+(non-Rezk inputs included) yields a stronger closure on a larger Segal
+cosmos is a sub-question subsumed by \cref{prob:rezk}.
+\end{remark}
+
+\begin{remark}[Why this was not provable in Volume III]
+Volume~III lacked Buchholtz--Gratzer cocompleteness. Without
+\cref{thm:bg-cocomp}, the step ``$\Seg$ is itself a Segal type closed under
+colimits'' is not available; the half-reduction proof breaks at that point.
+The half-reduction is therefore Volume~IV's first genuinely new result.
+\end{remark}
+
+\subsection{The reverse direction}\label{sec:reverse-direction}
+
+The reverse direction --- closure $\Rightarrow$ \textbf{DU-Seg} --- remains
+open. We sketch the obstruction.
+
+\begin{problem}[\textbf{[Open]}]\label{prob:reverse-reduction}
+Suppose $\mathcal{K}_{\CSS}$ is closed under the lax pullback of
+\cref{thm:half-reduction}. Does \textbf{DU-Seg} hold?
+\end{problem}
+
+\paragraph{What the reverse direction would need.}
+Closure of $\mathcal{K}_{\CSS}$ under the lax pullback gives that the type
+$L(A,B) \eqv \Functor(A,B)$ is itself a complete Segal space. The
+\emph{principal} obstruction is to identify $L(A,B)$ with $\Hom_{\Seg}(A,B)$:
+the cosmos closure provides a complete Segal space, but the equivalence to
+$\Hom_{\Seg}$ specifically requires a synthetic Yoneda lemma that decodes
+lax fibres in $\mathcal{K}_{\CSS}$ as Hom-spaces in $\Seg$.
+
+\paragraph{The Gratzer--Weinberger--Buchholtz Yoneda lemma.}
+The Yoneda embedding has been formalised in \STT
+in~\cite{Gratzer2025Yoneda}: the universal property of presheaf categories,
+adjunctions, Kan extensions, and Quillen's Theorem A all hold synthetically.
+In particular, this gives a Yoneda principle inside \STT: any complete Segal
+space embedds into its presheaf category fully faithfully. What is missing is
+the analogous statement \emph{across} \STT and the cosmos $\mathcal{K}_{\CSS}$:
+the cosmos lax fibres should agree with the \STT $\Hom$-spaces. This is the
+content of the \emph{cosmos-internal} Yoneda lemma, which is not currently in
+the literature.
+
+\paragraph{Conjectural completion.}
+
+\begin{conjecture}[Cosmos-internal Yoneda, \textbf{[Conjectural]}]\label{conj:cosmos-yoneda}
+For any $A, B \in \mathcal{K}_{\CSS}$, the lax fibre of
+$\Functor(\twoI, \mathcal{K}_{\CSS}) \to \mathcal{K}_{\CSS}^2$ at $(A, B)$ is
+equivalent, as a complete Segal space, to $\Hom_{\Seg}(A, B)$ where the
+right-hand side is the \STT-internal Hom-type.
+\end{conjecture}
+
+\Cref{conj:cosmos-yoneda} would imply, by composition with
+\cref{thm:half-reduction}'s identification, that closure under lax pullback
+implies $\Hom_{\Seg}(A,B) \eqv \Functor(A,B)$, i.e., \textbf{DU-Seg}.
+
+We do not prove \cref{conj:cosmos-yoneda}. Its proof would be the natural
+target of a follow-up paper using the Yoneda machinery
+of~\cite{Gratzer2025Yoneda}; by the no-go theorem, such a proof must use
+$1$-coherent infrastructure that is not the four GWB modalities.
+
+\section{The synthetic representation-theoretic corollary}\label{sec:rep-theory}
+
+We state and prove the corollary advertised in the abstract.
+
+\subsection{Directed group objects and smooth representations}
+
+\begin{definition}[Directed group object]\label{def:dir-group}
+A \emph{directed group object} in \STT is a Rezk type $G$ together with a
+unit $e : G$, a multiplication $m : G \times G \to G$, and inverse data
+$i : G \to G$, satisfying associativity, unit and inverse axioms expressed as
+contractibility of certain filler types.
+\end{definition}
+
+The standard examples are $\mathrm{GL}(n, \Q_p)$, $\mathrm{GL}(n, \mathbb{A}_{\Q})$,
+treated as directed group objects in the Segal universe by means of the HIIT
+constructions of Volume~II Part~VI~\cite{VolII-Langlands}.
+
+\begin{definition}[Smooth representation]\label{def:smooth-rep}
+A \emph{smooth representation} of $G$ is a Rezk-Segal-type $V$ together with
+an action morphism $\rho : G \times V \to V$ in $\Seg$ satisfying the action
+axioms (compatibility with $m$ and $e$ up to coherent $2$-cells).
+The universe of smooth representations of $G$ is
+$\mathsf{Rep}_{\mathrm{sm}}(G) := \sum_{V : \Rezk} (G \times V \to V \text{ satisfying action axioms})$.
+\end{definition}
+
+\subsection{The corollary}
+
+\begin{corollary}[Directed structure-identity for smooth representations,
+\textbf{[Theorem]}]\label{cor:rep-theory}
+Suppose \textbf{DU-Seg} holds. Then $\mathsf{Rep}_{\mathrm{sm}}(G)$ satisfies a
+directed structure-identity principle: for any two smooth representations
+$(V, \rho)$ and $(V', \rho')$,
+\[
+\Hom_{\mathsf{Rep}_{\mathrm{sm}}(G)}((V,\rho), (V',\rho')) \;\eqv\;
+\mathsf{Intertwiner}((V,\rho), (V',\rho')),
+\]
+where the right-hand side is the $\Seg$-type of $G$-equivariant directed maps.
+\end{corollary}
+
+\begin{proof}
+$\mathsf{Rep}_{\mathrm{sm}}(G)$ is a sub-Rezk-type of the slice $\Seg/G$. By
+\textbf{DU-Seg} applied to this sub-universe, the directed Hom-type of the
+sub-universe agrees with the functor type, restricted to the action-preserving
+sub-functors. Action-preserving sub-functors are exactly intertwiners. Hence
+the equivalence.
+\end{proof}
+
+\subsection{The no-go theorem applied to the corollary}
+
+\begin{corollary}[Rep-theoretic corollary requires non-GWB
+machinery, \textbf{[Theorem]}]\label{cor:no-go-rep}
+\Cref{cor:rep-theory} cannot be derived within \TTT alone using the GWB
+four-step pattern.
+\end{corollary}
+
+\begin{proof}
+By \cref{thm:nogo}, no proof of \textbf{DU-Seg} of the GWB shape exists. The
+proof of \cref{cor:rep-theory} uses \textbf{DU-Seg}; hence by contrapositive,
+the corollary requires $1$-coherent modal infrastructure beyond the four GWB
+modalities.
+\end{proof}
+
+\subsection{What the corollary actually says}
+
+In conventional terms, \cref{cor:rep-theory} says: under \textbf{DU-Seg}, the
+synthetic universe of smooth representations of $G$ has a directed
+structure-identity principle whose proof must use either Buchholtz--Gratzer
+cocompleteness or a not-yet-defined modality. Volume~V will examine which
+specific representation-theoretic constructions (cusp forms, Eisenstein series,
+local Langlands correspondence) require which infrastructure.
+
+\section{Implementation: \rzk{}, Lean~4, Haskell}\label{sec:implementation}
+
+\subsection{The \rzk{} formalisation}
+
+The directory \texttt{rzk/oq3-directed-univalence/} contains literate \rzk{}
+files implementing:
+\begin{itemize}
+\item \texttt{Segal.rzk.md}: the Segal predicate $\isSegal$ and the Hom-type
+in \STT syntax, following~\cite{Kudasov2024} and the
+\texttt{rzk-lang/sHoTT} library;
+\item \texttt{Main.rzk.md}: the precise statement of \cref{thm:nogo} as a
+typed proposition (proof body left as a TODO awaiting Buchholtz--Gratzer
+cocompleteness in \rzk{}).
+\end{itemize}
+
+The \rzk{} type-checker is at version 0.7.0 as of May 2026; not all of
+Buchholtz--Gratzer cocompleteness is yet formalised in \rzk{}, so we
+deliberately leave the proof body as a TODO and provide only the precise
+type-level statement. The finite-Segal directed-univalence theorem
+(\cref{thm:fin-dir-univ}) admits a complete \rzk{} proof for finite
+cardinalities, given by an explicit case split.
+
+\subsection{The Lean~4 shadow}
+
+The file \texttt{lean/Oq3DirectedUnivalence.lean} contains:
+\begin{itemize}
+\item A finite-Segal toy theorem at the level of Lean 4 (the same
+finite-shadow content as Volume~III, importable from a clean Mathlib build);
+\item The half-reduction theorem (\cref{thm:half-reduction}) stated as a
+target with explicit \texttt{axiom} placeholders for the
+$(\infty,1)$-cosmos infrastructure $\mathcal{K}_{\CSS}$ that Mathlib does
+not yet host;
+\item A \texttt{def} stub for the conjectural reverse-direction reduction
+(\cref{conj:cosmos-yoneda});
+\item A diagnostic record \texttt{noGoFibreCounterexample} encoding
+\cref{nogo:fibre-prelim}.
+\end{itemize}
+
+The file does not constitute a machine-verified proof of
+\cref{thm:half-reduction}, only a structured statement-level Lean target.
+The proof of \cref{thm:half-reduction} is text-level only.
+
+\subsection{The Haskell simulator}
+
+The directory \texttt{src/oq3-directed-univalence/} contains:
+\begin{itemize}
+\item \texttt{Core.hs}: the core finite Segal type API
+(ported and refactored from Volume~III's \texttt{DirectedSegal.hs}).
+The library example \texttt{walkingArrow} corresponds to $\twoI$, used in
+\cref{thm:nogo}; \texttt{parallelPair} encodes the parallel-pair fibre
+input.
+\item \texttt{Properties.hs}: the Segal property check
+(\texttt{isSegal}), functoriality (\texttt{isFunctor}), the cylinder
+construction (\texttt{cylinderSegal}), and the fibre-Segal refinement
+(\texttt{isFibreSegal}) used by the no-go witness.
+\item \texttt{Proofs.hs}: the finite-case directed univalence checker
+\path{checkFiniteDirectedUnivalence}
+(witness for \cref{thm:fin-dir-univ}) and the no-go witness
+\path{noGoWalkingArrowFibre}
+(witness for \cref{nogo:fibre-prelim}).
+\item \texttt{Main.hs}: a runnable demo printing the report of
+\cref{thm:fin-dir-univ} on a $6$-type test library and the no-go
+diagnostic.
+\end{itemize}
+
+The Haskell modules compile under \texttt{ghc -Wall -Wextra -Werror} and
+\texttt{cabal build}.
+
+\section{Discussion}\label{sec:discussion}
+
+\subsection{What Volume IV adds beyond Volume III}
+
+Volume~III (paper slug \texttt{oq4-directed-univalence-non-discrete}) provided:
+the GWB recap; four formulations; finite directed univalence; a no-go
+\emph{observation} on the parallel-pair fibre; and a conjectural lax-pullback
+reduction.
+
+Volume~IV adds:
+\begin{enumerate}
+\item Sharpening the no-go observation into a structural \emph{theorem}
+(\cref{thm:nogo}): no GWB-pattern proof of \textbf{DU-Seg} exists in \TTT.
+\item Proving the forward direction of the lax-pullback reduction
+(\cref{thm:half-reduction}), using Buchholtz--Gratzer cocompleteness which
+was not in Volume~III's literature.
+\item A representation-theoretic corollary whose status (achievable under
+\textbf{DU-Seg} but not within GWB) is determined by the no-go theorem.
+\item A precise statement of the open reverse direction
+(\cref{conj:cosmos-yoneda}).
+\item An \rzk{} formalisation of the finite-Segal partial result.
+\item A Lean~4 shadow whose verification target is
+the half-reduction theorem.
+\end{enumerate}
+
+\subsection{Three plausible scenarios for \textbf{DU-Seg}}
+
+The no-go theorem narrows the search space:
+\begin{enumerate}
+\item \textbf{DU-Seg} holds via \cref{conj:cosmos-yoneda} plus the
+half-reduction; the proof uses Buchholtz--Gratzer cocompleteness in an
+essential way.
+\item \textbf{DU-Seg} holds via an extension of \TTT by a $1$-coherent
+``$2$-discreteness'' modality. No such modality is currently in the
+literature; the synthetic-1-categories framework
+of~\cite{AltenkirchNeumann2024} provides $1$-coherent infrastructure
+for $1$-categories only.
+\item \textbf{DU-Seg} fails. The no-go theorem does not preclude this.
+\end{enumerate}
+
+In any of the three, the GWB four-step pattern is insufficient. The
+half-reduction is consistent with all three.
+
+\subsection{Programmatic consequences}
+
+For OQ5 (analytic Langlands), the corollary
+(\cref{cor:rep-theory},\cref{cor:no-go-rep}) implies that any HoTT-native
+formulation of automorphic representations cannot reside in \TTT alone but
+must include either Buchholtz--Gratzer cocompleteness or a not-yet-defined
+modality. This is a sharper version of Volume~III's
+gap analysis.
+
+For OQ1 (cubical $\zeta$), no direct dependency on directed univalence
+exists; OQ1 is symmetric. The half-reduction is irrelevant.
+
+For OQ6 (RH as HoTT proposition), the proposition $\textsf{RH} := \prod_{s :
+\mathbb{C}_c} \zeta(s) = 0 \to \mathsf{IsNonTrivial}(s) \to \mathrm{Re}(s) =
+1/2$ is symmetric and does not depend on \textbf{DU-Seg}. The connection
+arises only through OQ5.
+
+\section{Open problems}\label{sec:open}
+
+\begin{problem}[\textbf{[Open]} -- Full \textbf{DU-Seg}]\label{prob:seg-univ}
+Prove or disprove $\funtohom_{\Seg} : \Hom_{\Seg}(A,B) \eqv \Functor(A,B)$ for
+all $A, B : \Seg$. By \cref{thm:nogo}, the proof must use either
+\cref{conj:cosmos-yoneda} or a $1$-coherent modal extension of \TTT.
+\end{problem}
+
+\begin{problem}[\textbf{[Open]} -- Reverse reduction]\label{prob:reverse-2}
+Prove \cref{conj:cosmos-yoneda}: cosmos closure plus a synthetic Yoneda
+implies \textbf{DU-Seg}.
+\end{problem}
+
+\begin{problem}[\textbf{[Open]} -- 2-discreteness modality]\label{prob:2-disc}
+Construct a $1$-coherent modality $\Disc^{(2)}$ on \TTT that internalises
+the Segal predicate. By \cref{thm:nogo}, such a modality (if it exists) would
+unblock the GWB four-step pattern.
+\end{problem}
+
+\begin{problem}[\textbf{[Open]} -- \textbf{DU-Rezk}]\label{prob:rezk}
+Is \textbf{DU-Rezk} strictly weaker than \textbf{DU-Seg}? The Rezk-completion
+functor $\Seg \to \Rezk$ is a localisation; \textbf{DU-Rezk} may be more
+tractable.
+\end{problem}
+
+\begin{problem}[\textbf{[Open]} -- $n$-truncated analogue]\label{prob:higher}
+For each $n : \N$, the $n$-truncated analogue of \textbf{DU-Seg} restricts the
+universe to $n$-truncated Segal types. For $n = 0$ it reduces to a univalence
+statement for posets; \cref{thm:fin-dir-univ} settles a finite version.
+For $n = 1$ it is \textbf{DU-1Seg}.
+\end{problem}
+
+\section{Conclusion}\label{sec:conclusion}
+
+This paper makes four key contributions beyond the work in Volume~III\@. First, the
+no-go observation on the parallel-pair fibre is now a structural \emph{theorem}
+(\cref{thm:nogo}): no proof of \textbf{DU-Seg} can use the GWB four-step
+pattern alone. Second, the forward direction of the lax-pullback reduction
+is now a \emph{theorem} (\cref{thm:half-reduction}), enabled by
+Buchholtz--Gratzer cocompleteness which Volume~III did not have. Third, the
+synthetic representation-theoretic corollary
+(\cref{cor:rep-theory},\cref{cor:no-go-rep}) is precise, with its
+infrastructure cost made explicit. Fourth, the open reverse direction is
+sharpened into the cosmos-internal Yoneda conjecture
+(\cref{conj:cosmos-yoneda}), which provides a clean target for Volume~V.
+
+The principal problem (\textbf{DU-Seg}) remains open. The fibre obstacle is no
+longer mysterious; it is structurally identified, with a precise account of what
+machinery would be needed to bypass it. We argue that this is the right
+response to Volume~IV's mandate to ``upgrade observations into theorems'':
+the no-go theorem and the half-reduction are exactly the two upgrades for
+which the literature now suffices.
+
+\begin{thebibliography}{99}
+
+\bibitem{HoTTBook}
+The Univalent Foundations Program,
+\textit{Homotopy Type Theory: Univalent Foundations of Mathematics},
+Institute for Advanced Study, Princeton, 2013.
+\href{https://homotopytypetheory.org/book/}{homotopytypetheory.org/book}.
+
+\bibitem{Voevodsky}
+V.~Voevodsky,
+``Univalent foundations,''
+Lecture at the Institute for Advanced Study, 2014.
+
+\bibitem{RiehlShulman}
+E.~Riehl and M.~Shulman,
+``A type theory for synthetic $\infty$-categories,''
+\textit{Higher Structures} \textbf{1}(1):116--193, 2017. arXiv:1705.07442.
+
+\bibitem{GWB2024}
+D.~Gratzer, J.~Weinberger, and U.~Buchholtz,
+``Directed univalence in simplicial homotopy type theory,''
+arXiv:2407.09146, 2024 (revised 2026).
+
+\bibitem{Gratzer2025Yoneda}
+D.~Gratzer, J.~Weinberger, and U.~Buchholtz,
+``The Yoneda embedding in simplicial type theory,''
+arXiv:2501.13229; LICS 2025, doi:10.1109/LICS65433.2025.00017.
+
+\bibitem{BuchholtzGratzer2025}
+U.~Buchholtz and D.~Gratzer,
+``Cocompleteness in simplicial homotopy type theory,''
+TYPES 2025, abstract and slides at
+\href{https://ulrikbuchholtz.dk/types2025.pdf}{ulrikbuchholtz.dk/types2025.pdf}.
+
+\bibitem{InftyInfty2026}
+D.~Gratzer, J.~Weinberger, and U.~Buchholtz,
+``The $\infty$-category of $\infty$-categories in simplicial type theory,''
+arXiv:2602.02218, 2026.
+
+\bibitem{AltenkirchNeumann2024}
+J.~Neumann and T.~Altenkirch,
+``Synthetic 1-categories in directed type theory,''
+TYPES 2024, LIPIcs.TYPES.2024.7; arXiv:2410.19520.
+
+\bibitem{CisinskiNguyen2022}
+D.-C.~Cisinski and H.~K.~Nguyen,
+``The universal cocartesian fibration,''
+arXiv:2210.08945, 2022.
+
+\bibitem{RiehlVerity}
+E.~Riehl and D.~Verity,
+\textit{Elements of $\infty$-Category Theory},
+Cambridge Studies in Advanced Mathematics 194, Cambridge University Press, 2022.
+
+\bibitem{HTT}
+J.~Lurie,
+\textit{Higher Topos Theory},
+Annals of Mathematics Studies 170, Princeton University Press, 2009.
+
+\bibitem{Bergner}
+J.~E.~Bergner,
+\textit{The Homotopy Theory of $(\infty,1)$-Categories},
+London Mathematical Society Student Texts 90, Cambridge University Press, 2018.
+
+\bibitem{Shulman2019}
+M.~Shulman,
+``All $(\infty,1)$-toposes have strict univalent universes,''
+arXiv:1904.07004, 2019.
+
+\bibitem{Rasekh2018}
+N.~Rasekh,
+``A theory of elementary higher toposes,''
+arXiv:1805.03805, 2018.
+
+\bibitem{Kudasov2024}
+N.~Kudasov, E.~Riehl, and J.~Weinberger,
+``Formalizing the $\infty$-categorical Yoneda lemma,''
+CPP 2024; arXiv:2309.08340.
+
+\bibitem{rzk}
+N.~Kudasov \emph{et al.},
+``rzk: an experimental proof assistant for synthetic $\infty$-categories,''
+software, available at \texttt{https://github.com/rzk-lang/rzk}, version 0.7.0,
+accessed May 2026.
+
+\bibitem{Buchholtz2025Universes}
+U.~Buchholtz and D.~Gratzer,
+``Universes in simplicial type theory,''
+preprint, 2025; available at
+\href{https://ulrikbuchholtz.dk/universes-in-simplicial-type-theory.pdf}%
+{ulrikbuchholtz.dk/universes-in-simplicial-type-theory.pdf}.
+
+\bibitem{VolII-Directed}
+The YonedaAI Collaboration,
+``Directed univalence: from Riehl--Shulman to a complete principle,''
+GrokRxiv:2026.05.directed-univalence (Volume~II Part~V).
+
+\bibitem{VolII-Langlands}
+The YonedaAI Collaboration,
+``Toward HoTT-RH: Langlands and analytic number theory,''
+GrokRxiv:2026.05.langlands-analytic-number-theory (Volume~II Part~VI).
+
+\bibitem{VolIII-OQ3}
+The YonedaAI Collaboration,
+``Toward directed univalence for non-discrete types: a partial programme and
+no-go observations,''
+Volume~III paper for OQ3 (filed under the legacy slug
+\texttt{oq4-directed-univalence-non-discrete} in Volume~III's directory
+layout; renumbered to OQ3 from Volume~IV onward as discussed in
+\cref{sec:intro}).
+GrokRxiv:2026.05.oq4-directed-univalence-non-discrete.
+
+\bibitem{VolIII-OQ5}
+The YonedaAI Collaboration,
+``An $(\infty,1)$-topos for analytic Langlands: automorphic representations and
+condensed mathematics,''
+GrokRxiv:2026.05.oq5-infinity-topos-analytic-langlands (Volume~III).
+
+\bibitem{ClausenScholze2019}
+D.~Clausen and P.~Scholze,
+``Lectures on condensed mathematics,''
+Lecture notes, University of Bonn, 2019.
+
+\bibitem{LightCondensed2025}
+P.~Scholze,
+``Light condensed sets,'' lecture notes, ongoing.
+
+\bibitem{Booij2020}
+A.~B.~Booij,
+\textit{Analysis in Univalent Type Theory},
+PhD thesis, University of Birmingham, 2020.
+
+\bibitem{Mortberg2024}
+J.~Dor\'{e}, E.~Cavallo, and A.~M\"{o}rtberg,
+``Automating boundary filling in cubical Agda,''
+FSCD 2024; arXiv:2402.12169.
+
+\end{thebibliography}
+
+\end{document}

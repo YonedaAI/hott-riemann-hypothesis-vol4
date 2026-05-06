@@ -1,0 +1,37 @@
+{
+  "name": "HoTT-Riemann Vol IV",
+  "domain": "abstract mathematics / formal verification / type theory",
+  "palette": {
+    "primary": "#0d0a1a",
+    "secondary": "#1a1040",
+    "accent": "#7c3aed",
+    "accentAlt": "#06b6d4",
+    "text": "#e2d9f3",
+    "muted": "#9d8ec5"
+  },
+  "cssVariables": {
+    "--bg": "#0d0a1a",
+    "--surface": "#1a1040",
+    "--surface-hover": "#241860",
+    "--accent": "#7c3aed",
+    "--accent-hover": "#9333ea",
+    "--accent-glow": "rgba(124, 58, 237, 0.12)",
+    "--accent-secondary": "#06b6d4",
+    "--text": "#e2d9f3",
+    "--text-muted": "#9d8ec5",
+    "--text-dim": "#6b5e99",
+    "--border": "rgba(124, 58, 237, 0.25)",
+    "--code-bg": "#110e22",
+    "--success": "#10b981",
+    "--warning": "#f59e0b"
+  },
+  "typography": {
+    "heading": "Crimson Pro, Georgia, serif",
+    "body": "Inter, system-ui, sans-serif",
+    "mono": "JetBrains Mono, Fira Code, monospace",
+    "googleFonts": ["Crimson+Pro:wght@400;600;700", "JetBrains+Mono:wght@400;500", "Inter:wght@400;500;600"]
+  },
+  "heroPattern": "cubical-lattice-grid",
+  "cardEffect": "indigo-glow-hover",
+  "description": "Deep indigo/purple evoking abstract mathematical foundations; cyan accent for type-theoretic structure; subtle grid background alluding to cubical/simplicial structures"
+}
